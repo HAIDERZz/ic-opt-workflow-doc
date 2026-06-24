@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quick Start · IC Auto Opt Workflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B1115; --panel:#121A1F; --panel-2:#17222A;
+    --ch1:#F5A524; --ch2:#46B9B0;
+    --ch1-dim:rgba(245,165,36,.14); --ch2-dim:rgba(70,185,176,.14);
+    --bone:#E7E3D8; --mute:#7C8A92; --grid:#1A272E; --rule:#243239;
+    --bad:#E06A5A; --good:#7FB069;
+    --term-bg:#090E12;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--ink);color:var(--bone);font-family:'IBM Plex Sans',system-ui,sans-serif;font-weight:300;line-height:1.7;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  body::before{content:"";position:fixed;inset:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:48px 48px;opacity:.28;pointer-events:none;z-index:0;mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 30%,transparent 90%)}
+  main{position:relative;z-index:1;max-width:1080px;margin:0 auto;padding:0 28px}
+  h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif;font-weight:600;letter-spacing:-.01em}
+  code{font-family:'IBM Plex Mono',monospace;font-size:.85em;background:var(--panel-2);padding:.1em .4em;border-radius:3px;color:var(--ch1);border:1px solid var(--rule)}
+  a{color:var(--ch2);text-decoration:none;border-bottom:1px solid transparent}
+  a:hover{border-bottom-color:var(--ch2)}
+
+  /* hero */
+  .hero{padding:80px 0 30px;border-bottom:1px solid var(--rule)}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:.78rem;letter-spacing:.22em;text-transform:uppercase;color:var(--ch1);margin:0 0 20px;display:flex;align-items:center;gap:12px}
+  .eyebrow::before{content:"";width:34px;height:1px;background:var(--ch1)}
+  .hero h1{font-size:clamp(2rem,4.6vw,3.3rem);line-height:1.08;margin:0 0 18px;font-weight:700}
+  .hero h1 .accent{color:var(--ch1)}
+  .hero .lede{font-size:1.08rem;color:#C7C3B8;max-width:62ch;margin:0;line-height:1.75}
+  .hero .lede strong{color:var(--bone);font-weight:500}
+  .hero-grid{display:grid;grid-template-columns:1.3fr .7fr;gap:40px;align-items:center}
+
+  /* route map */
+  .route{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:20px 18px}
+  .route .rt-title{font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--mute);letter-spacing:.12em;text-transform:uppercase;margin-bottom:14px}
+  .route ol{list-style:none;padding:0;margin:0;counter-reset:rt}
+  .route li{counter-increment:rt;padding:7px 0 7px 30px;position:relative;font-size:.84rem;color:#C7C3B8;border-bottom:1px solid var(--grid)}
+  .route li:last-child{border-bottom:none}
+  .route li::before{content:counter(rt,decimal-leading-zero);position:absolute;left:0;top:7px;font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--ch1);font-weight:600}
+  .route li a{color:inherit;border:none}
+  .route li a:hover{color:var(--ch1)}
+
+  /* sticky mode switch */
+  .mode-switch{position:sticky;top:0;z-index:50;background:rgba(11,17,21,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--rule);border-top:1px solid var(--rule);margin:24px 0 0;padding:12px 0;display:flex;align-items:center;gap:16px;justify-content:center;flex-wrap:wrap}
+  .ms-label{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--mute);letter-spacing:.1em;text-transform:uppercase}
+  .ms-btns{display:inline-flex;background:var(--panel);border:1px solid var(--rule);border-radius:7px;padding:4px}
+  .ms-btn{font-family:'IBM Plex Mono',monospace;font-size:.82rem;color:var(--mute);padding:7px 18px;border-radius:5px;cursor:pointer;border:none;background:transparent;transition:all .2s;letter-spacing:.03em}
+  .ms-btn.active{background:var(--ch1-dim);color:var(--ch1)}
+  .ms-btn[data-ms="ssh"].active{background:var(--ch2-dim);color:var(--ch2)}
+  .ms-btn:focus-visible{outline:2px solid var(--ch2);outline-offset:2px}
+  .ms-hint{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--mute)}
+
+  /* section / step */
+  section{padding:64px 0;border-bottom:1px solid var(--rule)}
+  .step-head{display:flex;align-items:baseline;gap:20px;margin-bottom:8px;flex-wrap:wrap}
+  .step-no{font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--ch2);letter-spacing:.1em;white-space:nowrap;background:var(--panel);border:1px solid var(--rule);padding:4px 12px;border-radius:20px}
+  .step-head h2{font-size:clamp(1.5rem,3vw,2.1rem);margin:0}
+  .step-sub{color:var(--mute);max-width:66ch;margin:6px 0 28px;font-size:1rem;line-height:1.75}
+
+  /* yield tag */
+  .yield{display:flex;align-items:flex-start;gap:10px;margin:22px 0 0;padding:13px 16px;border-left:3px solid var(--good);background:rgba(127,176,105,.07);border-radius:0 7px 7px 0;font-size:.88rem;color:#D6D2C5}
+  .yield .y-tag{font-family:'IBM Plex Mono',monospace;color:var(--good);font-weight:600;font-size:.74rem;letter-spacing:.06em;white-space:nowrap}
+
+  /* prereq checklist */
+  .prereq{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:24px 26px;margin-bottom:8px}
+  .prereq h3{font-size:1.05rem;margin:0 0 14px}
+  .prereq ul{list-style:none;padding:0;margin:0}
+  .prereq li{padding:8px 0 8px 26px;position:relative;font-size:.92rem;color:#C7C3B8;border-bottom:1px solid var(--grid);line-height:1.6}
+  .prereq li:last-child{border-bottom:none}
+  .prereq li::before{content:"✓";position:absolute;left:0;top:8px;color:var(--good);font-weight:700}
+  .prereq li b{color:var(--bone);font-weight:500}
+
+  /* terminal block */
+  .term{background:var(--term-bg);border:1px solid var(--rule);border-radius:7px;margin:16px 0;overflow:hidden}
+  .term-bar{background:var(--panel-2);padding:8px 14px;border-bottom:1px solid var(--rule);display:flex;align-items:center;gap:8px;font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--mute)}
+  .term-bar .dots{display:flex;gap:5px;margin-right:8px}
+  .term-bar .dots i{width:9px;height:9px;border-radius:50%;background:#2a3942;display:inline-block}
+  .term-bar .shell-tag{margin-left:auto;color:var(--ch2)}
+  .term pre{margin:0;padding:14px 16px;font-family:'IBM Plex Mono',monospace;font-size:.8rem;line-height:1.85;color:#C7C3B8;overflow-x:auto;white-space:pre}
+  .term pre .prompt{color:var(--ch2);user-select:none}
+  .term pre .c{color:var(--mute)}
+  .term pre .ok{color:var(--good)}
+  .term pre .flag{color:var(--ch1)}
+  .term pre .path{color:var(--bone)}
+
+  /* file block (editor) */
+  .file{background:var(--term-bg);border:1px solid var(--rule);border-radius:7px;margin:16px 0;overflow:hidden}
+  .file-bar{background:var(--panel-2);padding:9px 14px;border-bottom:1px solid var(--rule);font-family:'IBM Plex Mono',monospace;font-size:.74rem;color:var(--mute);display:flex;align-items:center;gap:8px}
+  .file-bar::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ch1);box-shadow:0 0 6px var(--ch1)}
+  .file pre{margin:0;padding:0;font-family:'IBM Plex Mono',monospace;font-size:.76rem;line-height:1.85;color:#C7C3B8;overflow-x:auto}
+  .file .seg{padding:10px 16px;border-bottom:1px solid var(--grid)}
+  .file .seg:last-child{border-bottom:none}
+  .file .seg-h{color:var(--ch1);font-weight:600}
+  .file .seg-note{color:var(--mute);font-style:italic;font-size:.72rem}
+  .file .k{color:var(--ch2)}
+  .file .v{color:var(--bone)}
+  .file .hi{background:rgba(245,165,36,.16);padding:0 2px;border-radius:2px}
+
+  /* field explanation list */
+  .fields{margin:18px 0}
+  .field{display:grid;grid-template-columns:200px 1fr;gap:18px;padding:13px 0;border-bottom:1px solid var(--grid)}
+  .field:last-child{border-bottom:none}
+  .field .f-name{font-family:'IBM Plex Mono',monospace;font-size:.8rem;color:var(--ch1);font-weight:600}
+  .field .f-name .f-req{color:var(--bad);font-size:.68rem;display:block;margin-top:2px;font-weight:500}
+  .field .f-desc{font-size:.88rem;color:#B5B1A6;line-height:1.65}
+  .field .f-desc b{color:var(--bone);font-weight:500}
+
+  /* scenario map (§3) */
+  .block-h{font-size:1.08rem;margin:0 0 14px;font-family:'Space Grotesk',sans-serif;font-weight:600}
+  .scen-intro{color:var(--mute);font-size:.92rem;margin:0 0 18px;max-width:64ch;line-height:1.7}
+  .scen-intro strong{color:var(--bone);font-weight:500}
+  .scen-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:0 0 8px}
+  .scen-card{background:var(--panel);border:1px solid var(--rule);border-radius:7px;padding:18px 16px;transition:border-color .25s}
+  .scen-card:hover{border-color:var(--ch1)}
+  .scen-card.current{border-color:var(--ch1);background:linear-gradient(180deg,var(--panel),rgba(245,165,36,.05))}
+  .scen-card .sc-tag{font-family:'IBM Plex Mono',monospace;font-size:.76rem;color:var(--ch1);font-weight:600;margin-bottom:10px;word-break:break-all}
+  .scen-card .sc-use{font-size:.84rem;color:#C7C3B8;line-height:1.55;margin-bottom:10px}
+  .scen-card .sc-ext{font-size:.78rem;color:var(--mute);line-height:1.6;border-top:1px solid var(--grid);padding-top:9px}
+  .scen-card .sc-ext code{font-size:.76rem}
+
+  /* mode panel */
+  [data-ms-panel][hidden]{display:none!important}
+  .panel-card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:20px 22px;margin-bottom:8px}
+  .panel-card .pc-tag{font-family:'IBM Plex Mono',monospace;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px}
+  .panel-card.local .pc-tag{color:var(--ch1)}
+  .panel-card.ssh .pc-tag{color:var(--ch2)}
+  .panel-card p{margin:0 0 4px;font-size:.9rem;color:#C7C3B8;line-height:1.65}
+
+  /* inline note */
+  .note{background:var(--panel);border:1px solid var(--rule);border-left:3px solid var(--ch1);border-radius:0 7px 7px 0;padding:14px 18px;margin:16px 0;font-size:.88rem;color:#C7C3B8;line-height:1.7}
+  .note .n-tag{font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--ch1);letter-spacing:.1em;text-transform:uppercase;margin-right:8px}
+  .note.warn{border-left-color:var(--bad)}
+  .note.warn .n-tag{color:var(--bad)}
+
+  /* report read section */
+  .read-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+  .read-card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:20px 20px}
+  .read-card .rc-no{font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--ch1);letter-spacing:.1em;margin-bottom:8px}
+  .read-card h4{margin:0 0 8px;font-size:1rem;font-family:'Space Grotesk',sans-serif}
+  .read-card p{margin:0;font-size:.86rem;color:#ACAAA0;line-height:1.65}
+
+  /* next steps */
+  .next-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .next-card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:22px 20px;transition:border-color .25s}
+  .next-card:hover{border-color:var(--ch2)}
+  .next-card .nx-tag{font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--ch2);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
+  .next-card h4{margin:0 0 8px;font-size:1.02rem;font-family:'Space Grotesk',sans-serif}
+  .next-card p{margin:0;font-size:.86rem;color:#ACAAA0;line-height:1.6}
+
+  footer{padding:46px 0 60px;text-align:center;color:var(--mute);font-family:'IBM Plex Mono',monospace;font-size:.78rem;letter-spacing:.05em}
+  footer a{color:var(--mute)}footer a:hover{color:var(--ch1)}
+
+  @media(max-width:860px){
+    .hero-grid{grid-template-columns:1fr;gap:28px}.hero{padding:56px 0 24px}
+    .field{grid-template-columns:1fr;gap:6px}
+    .read-grid,.next-grid{grid-template-columns:1fr}
+    .scen-grid{grid-template-columns:1fr}
+    .mode-switch{position:relative;top:auto}
+    section{padding:48px 0}
+  }
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- HERO -->
+  <header class="hero">
+    <p class="eyebrow">Quick Start · 六步跑通第一次优化</p>
+    <div class="hero-grid">
+      <div>
+        <h1>从零跑通一次<span class="accent">电路优化</span></h1>
+        <p class="lede">用一个真实的 <strong>Mixer CG/NF 单 testbench</strong> 例子，跟着六步完成<strong>安装 → 写需求 → 体检 → 优化 → 读报告</strong>。两种部署模式（local / SSH）可随时在顶部切换，命令与路径会自动跟随。</p>
+      </div>
+      <nav class="route" aria-label="路线图">
+        <div class="rt-title">六步路线</div>
+        <ol>
+          <li><a href="#s1">安装工具</a></li>
+          <li><a href="#s2">在 Linux 上建项目</a></li>
+          <li><a href="#s3">写需求文件</a></li>
+          <li><a href="#s4">体检（--doctor）</a></li>
+          <li><a href="#s5">运行优化（--real）</a></li>
+          <li><a href="#s6">读优化报告</a></li>
+        </ol>
+      </nav>
+    </div>
+  </header>
+
+  <!-- STICKY MODE SWITCH -->
+  <div class="mode-switch" role="tablist" aria-label="部署模式">
+    <span class="ms-label">你的部署模式</span>
+    <div class="ms-btns">
+      <button class="ms-btn active" data-ms="local" role="tab" aria-selected="true">local · 工具与 Spectre 同机</button>
+      <button class="ms-btn" data-ms="ssh" role="tab" aria-selected="false">SSH · 工具在 Win/Mac</button>
+    </div>
+    <span class="ms-hint">选定后，全篇命令与路径自动切换</span>
+  </div>
+
+  <!-- PREREQ -->
+  <section id="pre">
+    <div class="step-head"><span class="step-no">前置</span><h2>开始之前，确认你已具备</h2></div>
+    <div class="prereq">
+      <h3>无论哪种模式，都需要</h3>
+      <ul>
+        <li>已在 <b>Maestro / ADE</b> 里搭好 testbench，并<b>跑通一个已知可用点</b>——你拿到了它的结果目录路径（<code>maestro_point_root</code>），形如 <code>.../maestro/results/maestro/Interactive.N/1/&lt;test_name&gt;</code></li>
+        <li>一份可用的 Cadence <b>csh 环境脚本</b>（能暴露 <code>spectre</code>、<code>ocean</code> 与 license 工具）</li>
+        <li>一台 <b>Linux 服务器</b>具备 Cadence / Spectre / PDK / license 访问——<b>项目文件夹将放在这台 Linux 上</b></li>
+      </ul>
+    </div>
+    <div class="prereq">
+      <h3>按你的模式，还需要</h3>
+      <ul data-ms-panel="local">
+        <li><b>local 模式</b>：工具 <code>ic-opt</code> 也装在这台 Linux 服务器上（与 Spectre 同机）</li>
+      </ul>
+      <ul data-ms-panel="ssh" hidden>
+        <li><b>SSH 模式</b>：一台个人 <b>Win / macOS 控制端</b>，能经 SSH 连到那台 Linux EDA 服务器（<code>~/.ssh/config</code> 里配好 profile，如 <code>eda-lab</code>）；工具 <code>ic-opt</code> 装在控制端</li>
+        <li>控制端<b>不持有项目本体</b>——项目文件夹始终在远端 Linux 上，工具经 SSH 读写</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- STEP 01 INSTALL -->
+  <section id="s1">
+    <div class="step-head"><span class="step-no">Step 01</span><h2>安装工具</h2></div>
+    <p class="step-sub">克隆仓库并创建 Python 虚拟环境。工具与你的电路项目应分开存放——不要把虚拟环境建在项目目录里。</p>
+
+    <div data-ms-panel="local">
+      <div class="panel-card local">
+        <div class="pc-tag">local · 装在 Linux EDA 服务器</div>
+        <p>工具与 Spectre 同机。在该 Linux 服务器上执行：</p>
+      </div>
+      <div class="term">
+        <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span>linux-eda-server<span class="shell-tag">bash</span></div>
+<pre><span class="prompt">$</span> git clone https://github.com/HAIDERZz/IC-opt-workflow.git
+<span class="prompt">$</span> cd IC-opt-workflow
+<span class="prompt">$</span> python3 -m venv .venv
+<span class="prompt">$</span> ./.venv/bin/python -m pip install --upgrade pip setuptools wheel
+<span class="prompt">$</span> ./.venv/bin/python -m pip install -r requirements-product.txt
+<span class="prompt">$</span> ./.venv/bin/ic-opt --help
+<span class="ok">  → 打印帮助，说明安装成功</span></pre>
+      </div>
+    </div>
+
+    <div data-ms-panel="ssh" hidden>
+      <div class="panel-card ssh">
+        <div class="pc-tag">SSH · 装在你的 Win / macOS 控制端</div>
+        <p>工具装在控制端；Spectre 留在远端 Linux。在你的个人电脑上执行（同样的命令）：</p>
+      </div>
+      <div class="term">
+        <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span>Win/macOS<span class="shell-tag">bash</span></div>
+<pre><span class="prompt">$</span> git clone https://github.com/HAIDERZz/IC-opt-workflow.git
+<span class="prompt">$</span> cd IC-opt-workflow
+<span class="prompt">$</span> python3 -m venv .venv
+<span class="prompt">$</span> ./.venv/bin/python -m pip install --upgrade pip setuptools wheel
+<span class="prompt">$</span> ./.venv/bin/python -m pip install -r requirements-product.txt
+<span class="prompt">$</span> ./.venv/bin/ic-opt --help
+<span class="ok">  → 打印帮助，说明安装成功</span></pre>
+      </div>
+      <div class="note"><span class="n-tag">确认</span>SSH 本身可用：<code>ssh eda-lab 'hostname'</code> 应能返回远端主机名。<code>eda-lab</code> 是你在 <code>~/.ssh/config</code> 里定义的 profile 名，替换成你自己的。</div>
+    </div>
+
+    <h3 class="block-h" style="margin-top:32px">完整报告功能（可选）</h3>
+    <p class="scen-intro">基础优化与基础报告只需上面的 product 依赖。若希望报告中包含<strong>参数重要性图</strong>、<strong>OpenBox 高级代理可视化</strong>与 <strong>SHAP / lightgbm 分析</strong>，在工具所在的机器上再装一组高级依赖：</p>
+    <div class="term">
+      <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span>工具所在机器<span class="shell-tag">bash</span></div>
+<pre><span class="prompt">$</span> ./.venv/bin/python -m pip install -r requirements-advanced.txt</pre>
+    </div>
+    <div class="note warn"><span class="n-tag">若安装失败</span>该组含 <code>swig</code> / <code>pyrfr</code> / <code>shap</code> / <code>lightgbm</code>；<code>pyrfr</code> 编译需要 Python 开发头文件（RHEL 系：<code>python3.11-devel</code>；Debian 系：<code>python3.11-dev</code>）。若环境不允许，可跳过——<strong>基础优化与基础报告不受影响</strong>，仅参数重要性、高级代理可视化等报告项会标记为 <code>not_available</code>。</div>
+
+    <div class="yield"><span class="y-tag">产出</span><code>ic-opt --help</code> 可正常运行，工具就绪。</div>
+  </section>
+
+  <!-- STEP 02 CREATE PROJECT -->
+  <section id="s2">
+    <div class="step-head"><span class="step-no">Step 02</span><h2>在 Linux 上建立项目目录</h2></div>
+    <p class="step-sub">项目文件夹（<code>opt_requirement.md</code> 与 <code>cadence_env.csh</code>）<strong>始终位于 Linux 服务器上</strong>。这是两种模式唯一不变的约定——区别只在于"那台 Linux 是工具同机，还是 SSH 对端"。</p>
+
+    <div class="file">
+      <div class="file-bar">PROJECT_DIR/ · 项目目录结构</div>
+<pre><span class="seg"><span class="seg-h">PROJECT_DIR/</span>                  <span class="seg-note"># 位于 Linux 服务器上</span></span>
+<span class="seg"><span class="k">├── opt_requirement.md</span>        <span class="seg-note"># 需求文件（下一节填写）</span></span>
+<span class="seg"><span class="k">├── constraints.md</span>             <span class="seg-note"># 可选，人工偏好说明</span></span>
+<span class="seg"><span class="k">├── cadence_env.csh</span>            <span class="seg-note"># 你的 Cadence csh 环境脚本</span></span>
+<span class="seg"><span class="k">└── context/</span>                   <span class="seg-note"># 可选，笔记 / 截图 / 旧报告</span></span></pre>
+    </div>
+
+    <p style="margin-top:22px">从仓库自带的 Mixer 模板复制一份需求文件，作为起点：</p>
+
+    <div data-ms-panel="local">
+      <div class="term">
+        <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span>linux-eda-server<span class="shell-tag">bash</span></div>
+<pre><span class="prompt">$</span> mkdir -p <span class="path">/home/username/mixer_cg_nf_opt</span>
+<span class="prompt">$</span> cp IC-opt-workflow/examples/spectre_maestro_project/opt_requirement.md <span class="path">/home/username/mixer_cg_nf_opt/</span>
+<span class="prompt">$</span> cp <span class="path">/path/to/your/cadence_env.csh</span> <span class="path">/home/username/mixer_cg_nf_opt/</span></pre>
+      </div>
+    </div>
+
+    <div data-ms-panel="ssh" hidden>
+      <div class="panel-card ssh">
+        <div class="pc-tag">SSH · 先登录服务器建项目</div>
+        <p>项目在远端 Linux 上，所以先 SSH 上去创建；之后再回到 Win/Mac 控制端运行工具。</p>
+      </div>
+      <div class="term">
+        <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span>Win/macOS → eda-server<span class="shell-tag">bash</span></div>
+<pre><span class="c"># 在控制端登录远端 Linux 服务器</span>
+<span class="prompt">$</span> ssh eda-lab
+<span class="c"># 以下在远端 Linux 上执行</span>
+<span class="prompt">$</span> mkdir -p <span class="path">/home/username/mixer_cg_nf_opt</span>
+<span class="prompt">$</span> cp IC-opt-workflow/examples/spectre_maestro_project/opt_requirement.md <span class="path">/home/username/mixer_cg_nf_opt/</span>
+<span class="prompt">$</span> cp <span class="path">/path/to/your/cadence_env.csh</span> <span class="path">/home/username/mixer_cg_nf_opt/</span>
+<span class="prompt">$</span> exit
+<span class="c"># 回到控制端</span></pre>
+      </div>
+    </div>
+
+    <div class="yield"><span class="y-tag">产出</span>Linux 服务器上有一个项目目录，内含待填写的 <code>opt_requirement.md</code> 与你的 <code>cadence_env.csh</code>。</div>
+  </section>
+
+  <!-- STEP 03 WRITE REQUIREMENT -->
+  <section id="s3">
+    <div class="step-head"><span class="step-no">Step 03</span><h2>填写需求文件</h2></div>
+    <p class="step-sub">需求文件是整个流程的唯一输入。下面以 Mixer CG/NF 单 testbench 模板为例，逐段说明每个部分的含义与<strong>你需要改什么</strong>。该文件在 Linux 服务器上编辑（local 直接编辑；SSH 模式可在服务器上编辑，或用控制端的编辑器经 SSH 修改）。</p>
+
+    <div class="file">
+      <div class="file-bar">opt_requirement.md</div>
+<pre><span class="seg"><span class="seg-h">## Project</span>                         <span class="seg-note"># 项目元信息</span>
+<span class="k">project_name:</span> <span class="v">mixer_cg_nf_opt</span>
+<span class="k">backend:</span> <span class="v">maestro_exported_spectre_deck</span>   <span class="seg-note"># 用 Maestro 导出的 Spectre deck 求值</span></span>
+<span class="seg"><span class="seg-h">## Maestro Source</span>                   <span class="seg-note">← 必改：指向你跑通的那个点</span>
+<span class="k">maestro_point_root:</span> <span class="hi v">/home/username/simulation/.../Interactive.28/1/Mixer_CS_CG_NF</span>
+<span class="k">test_name:</span> <span class="v">Mixer_CS_CG_NF</span>
+<span class="k">corner:</span> <span class="v">Nominal</span></span>
+<span class="seg"><span class="seg-h">## Design Variables</span>                <span class="seg-note"># 设计变量、范围、步进</span>
+- <span class="k">name:</span> <span class="v">F</span>        <span class="k">kind:</span> <span class="v">integer</span>         <span class="k">lower:</span> <span class="v">20</span>   <span class="k">upper:</span> <span class="v">30</span>  <span class="k">step:</span> <span class="v">2</span>
+- <span class="k">name:</span> <span class="v">W</span>        <span class="k">kind:</span> <span class="v">continuous_step</span> <span class="k">lower:</span> <span class="v">0.6u</span> <span class="k">upper:</span> <span class="v">1.2u</span> <span class="k">step:</span> <span class="v">0.2u</span>
+- <span class="k">name:</span> <span class="v">L</span>        <span class="k">kind:</span> <span class="v">continuous_step</span> <span class="k">lower:</span> <span class="v">30n</span>  <span class="k">upper:</span> <span class="v">40n</span>  <span class="k">step:</span> <span class="v">10n</span>
+- <span class="k">name:</span> <span class="v">VB_LO</span>    <span class="k">kind:</span> <span class="v">continuous_step</span> <span class="k">lower:</span> <span class="v">280m</span> <span class="k">upper:</span> <span class="v">400m</span> <span class="k">step:</span> <span class="v">20m</span></span>
+<span class="seg"><span class="seg-h">## Metrics</span>                          <span class="seg-note">← 与 ADE 计算器一致的 OCEAN 表达式</span>
+- <span class="k">name:</span> <span class="v">NF_3G</span>  <span class="k">unit:</span> <span class="v">dB</span>
+  <span class="k">ocean_expression:</span> <span class="v">'value(getData("NF" ?result "pnoise") 3e+09)'</span></span>
+<span class="seg"><span class="seg-h">## Constraints</span>
+- <span class="k">metric:</span> <span class="v">NF_3G</span>  <span class="k">op:</span> <span class="v">lt</span>  <span class="k">value:</span> <span class="v">9 dB</span></span>
+<span class="seg"><span class="seg-h">## Objective</span>
+<span class="k">direction:</span> <span class="v">minimize</span>          <span class="seg-note"># 在满足约束的前提下最小化 NF_3G</span>
+<span class="k">expression:</span> <span class="v">NF_3G</span></span>
+<span class="seg"><span class="seg-h">## Spectre Settings</span>
+<span class="k">engine:</span> <span class="v">spectre_x</span>   <span class="k">preset:</span> <span class="v">ax</span>   <span class="k">output_format:</span> <span class="v">psfxl</span>
+<span class="k">parallel_jobs:</span> <span class="v">10</span>   <span class="k">threads_per_run:</span> <span class="v">10</span>   <span class="k">require_license_check:</span> <span class="v">true</span></span>
+<span class="seg"><span class="seg-h">## Optimizer Settings</span>
+<span class="k">algorithm:</span> <span class="v">openbox</span>   <span class="k">strategy:</span> <span class="v">openbox_prf_eic</span>
+<span class="k">max_evaluations:</span> <span class="v">30</span>   <span class="k">batch_size:</span> <span class="v">10</span>   <span class="k">initialization:</span> <span class="v">sobol</span></span>
+<span class="seg"><span class="seg-h">## Approval Checklist</span>             <span class="seg-note">← 你对机器关键输入的显式批准</span>
+<span class="k">metric_formulas_user_approved:</span> <span class="v">true</span>
+<span class="k">maestro_source_user_approved:</span> <span class="v">true</span>
+<span class="k">variable_bounds_user_approved:</span> <span class="v">true</span>
+<span class="k">spectre_resource_settings_user_approved:</span> <span class="v">true</span></span></pre>
+    </div>
+
+    <h3 style="font-size:1.05rem;margin:28px 0 4px">各字段说明</h3>
+    <div class="fields">
+      <div class="field">
+        <div class="f-name">maestro_point_root<span class="f-req">必改</span></div>
+        <div class="f-desc">你在 Maestro/ADE 里<b>跑通的那个结果点目录</b>本身（不是 <code>input.scs</code>，也不是 <code>psf/</code>）。它必须包含 <code>netlist/input.scs</code>。这是优化的仿真起点。</div>
+      </div>
+      <div class="field">
+        <div class="f-name">Design Variables<span class="f-req">必改</span></div>
+        <div class="f-desc">你要搜索的器件参数。<b>kind</b> 为 <code>integer</code>（整数）或 <code>continuous_step</code>（带步进的连续值）；<b>lower/upper/step</b> 定义合法取值网格。</div>
+      </div>
+      <div class="field">
+        <div class="f-name">ocean_expression<span class="f-req">必改</span></div>
+        <div class="f-desc">指标的求值表达式——<b>直接采用你在 ADE 计算器里写的那套 OCEAN 表达式</b>，系统不会另行重写，故结果与 ADE 一致、可审计。</div>
+      </div>
+      <div class="field">
+        <div class="f-name">Constraints / Objective</div>
+        <div class="f-desc">约束定义"可行"的边界（如 NF &lt; 9 dB）；目标定义优化方向（minimize/maximize 某指标或 FoM 公式）。只有满足约束的候选才被视为可行。</div>
+      </div>
+      <div class="field">
+        <div class="f-name">Spectre Settings</div>
+        <div class="f-desc">仿真资源：<b>preset</b>（精度档，<code>ax</code> 为日常推荐）、<b>parallel_jobs</b>（并发仿真数）、<b>require_license_check</b>（体检时探测 license）。</div>
+      </div>
+      <div class="field">
+        <div class="f-name">Optimizer Settings</div>
+        <div class="f-desc">算法与预算。<b>strategy</b> 三选一（见系统介绍 §08）；<b>max_evaluations</b> 是求值上限（每次求值即一次 Spectre 仿真）；<b>batch_size</b> 是每批候选数。</div>
+      </div>
+      <div class="field">
+        <div class="f-name">Approval Checklist</div>
+        <div class="f-desc">四项布尔，表示你已确认指标公式、Maestro 源、变量边界、仿真资源这四类<b>机器关键输入</b>。全部置 <code>true</code> 才会运行优化。</div>
+      </div>
+    </div>
+
+    <h3 class="block-h" style="margin-top:36px">不是最简场景？需求文件的结构地图</h3>
+    <p class="scen-intro">上面讲的是<strong>单 testbench、单 corner</strong> 的最简优化需求。项目还提供五种模板，覆盖更复杂的电路场景——它们的结构差异集中在几个明确的扩展点，从最简结构"长"出来即可。</p>
+    <div class="scen-grid">
+      <div class="scen-card current">
+        <div class="sc-tag">opt_requirement.md</div>
+        <div class="sc-use">单 testbench · 单 corner 优化</div>
+        <div class="sc-ext">本节示例的完整结构</div>
+      </div>
+      <div class="scen-card">
+        <div class="sc-tag">.multi_testbench</div>
+        <div class="sc-use">多个 testbench 各算不同指标（如运放 gain/BW 与 noise 分属不同 tb）</div>
+        <div class="sc-ext">Maestro Source 改用 <code>testbenches:</code> 列表；Metrics 加 <code>testbench:</code> 路由键</div>
+      </div>
+      <div class="scen-card">
+        <div class="sc-tag">.multi_corner</div>
+        <div class="sc-use">需在多个工艺角（tt / ss / ff）下评估</div>
+        <div class="sc-ext">新增 <code>Process Corners</code> 段（聚合策略 + corners）</div>
+      </div>
+      <div class="scen-card">
+        <div class="sc-tag">.multi_tb_corner</div>
+        <div class="sc-use">多 testbench × 多工艺角</div>
+        <div class="sc-ext">上述两者的组合</div>
+      </div>
+      <div class="scen-card">
+        <div class="sc-tag">.history_warm_start</div>
+        <div class="sc-use">新优化项目复用同电路上一轮历史</div>
+        <div class="sc-ext">新增 <code>History Warm Start</code> 段（仅 optimize）</div>
+      </div>
+      <div class="scen-card">
+        <div class="sc-tag">.fix_run</div>
+        <div class="sc-use">跑定点、出表征数据 / 波形 CSV，不优化</div>
+        <div class="sc-ext">换 <code>mode: fix_run</code>；用 <code>Fixed Points</code> + <code>Waveform Exports</code> 取代 Metrics / Objective / Optimizer</div>
+      </div>
+    </div>
+    <div class="note"><span class="n-tag">逐字段详解</span>各模板的完整字段说明见仓库自带的 <code>examples/spectre_maestro_project/OPT_REQUIREMENT_README.md</code>；产品详细说明（User Guide）会据此展开完整的需求文件参考。</div>
+
+    <div class="note warn"><span class="n-tag">务必</span>把 <code>maestro_point_root</code>、设计变量、OCEAN 表达式、约束值都替换成<b>你自己的电路</b>的真实值——模板里的数字仅供格式参考。</div>
+
+    <div class="yield"><span class="y-tag">产出</span>一份完整、对应你电路意图的 <code>opt_requirement.md</code>。</div>
+  </section>
+
+  <!-- STEP 04 DOCTOR -->
+  <section id="s4">
+    <div class="step-head"><span class="step-no">Step 04</span><h2>体检（--doctor）</h2></div>
+    <p class="step-sub">运行优化前先体检。体检会校验需求文件、确认 Maestro point 存在、探测 Cadence license、检查工具链环境——把常见环境问题挡在真正调用 Spectre 之前。</p>
+
+    <div data-ms-panel="local">
+      <div class="term">
+        <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span>linux-eda-server<span class="shell-tag">bash</span></div>
+<pre><span class="prompt">$</span> cd IC-opt-workflow
+<span class="prompt">$</span> ./.venv/bin/ic-opt <span class="path">/home/username/mixer_cg_nf_opt</span> <span class="flag">--doctor</span></pre>
+      </div>
+    </div>
+    <div data-ms-panel="ssh" hidden>
+      <div class="term">
+        <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span>Win/macOS<span class="shell-tag">bash</span></div>
+<pre><span class="c"># 在控制端运行；项目路径是远端 Linux 上的绝对路径</span>
+<span class="prompt">$</span> cd IC-opt-workflow
+<span class="prompt">$</span> ./.venv/bin/ic-opt <span class="flag">--ssh-profile</span> eda-lab <span class="path">/home/username/mixer_cg_nf_opt</span> <span class="flag">--doctor</span></pre>
+      </div>
+    </div>
+
+    <p style="margin:18px 0 8px">检查生成的体检产物：</p>
+    <div class="file">
+      <div class="file-bar">PROJECT_DIR/reports/ · 体检产物</div>
+<pre><span class="seg"><span class="k">ic_opt_doctor_report.json</span>      <span class="seg-note"># 需求校验、Maestro point、工具链检查</span></span>
+<span class="seg"><span class="k">license_probe_report.json</span>      <span class="seg-note"># Spectre / license 探测结果</span></span></pre>
+    </div>
+
+    <div class="note warn"><span class="n-tag">若体检失败</span>常见原因：<code>maestro_point_root</code> 路径错或缺少 <code>netlist/input.scs</code>；<code>cadence_env.csh</code> 未找到或无法暴露 <code>spectre</code>；license 探测未通过。逐项核对上述两份 JSON 后修正需求文件或环境脚本，再跑一次 doctor。</div>
+
+    <div class="yield"><span class="y-tag">产出</span>体检通过——需求合法、环境就绪、license 可用，可以运行优化。</div>
+  </section>
+
+  <!-- STEP 05 REAL -->
+  <section id="s5">
+    <div class="step-head"><span class="step-no">Step 05</span><h2>运行优化（--real）</h2></div>
+    <p class="step-sub">体检通过后，启动优化。系统会先做初始采样，再进入优化闭环：候选生成 → Spectre 仿真 → OCEAN 指标求值 → 约束判定 → 回流，直到求值次数达到 <code>max_evaluations</code> 或收敛。</p>
+
+    <div data-ms-panel="local">
+      <div class="term">
+        <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span>linux-eda-server<span class="shell-tag">bash</span></div>
+<pre><span class="prompt">$</span> ./.venv/bin/ic-opt <span class="path">/home/username/mixer_cg_nf_opt</span> <span class="flag">--real</span></pre>
+      </div>
+    </div>
+    <div data-ms-panel="ssh" hidden>
+      <div class="term">
+        <div class="term-bar"><span class="dots"><i></i><i></i><i></i></span>Win/macOS<span class="shell-tag">bash</span></div>
+<pre><span class="prompt">$</span> ./.venv/bin/ic-opt <span class="flag">--ssh-profile</span> eda-lab <span class="path">/home/username/mixer_cg_nf_opt</span> <span class="flag">--real</span></pre>
+      </div>
+    </div>
+
+    <div class="note"><span class="n-tag">关于耗时</span>实际耗时取决于电路规模、<code>max_evaluations</code>（求值次数，亦即 Spectre 仿真次数）、<code>parallel_jobs</code> 并发数与服务器负载——不同电路、不同预算下差别很大，无法给出统一预期。SSH 模式下，仿真在远端 Linux 执行，控制端仅负责调度与回传。</div>
+
+    <div class="yield"><span class="y-tag">产出</span>优化完成，<code>reports/</code> 下生成全套报告，<code>runs/</code> 与 <code>ledger/</code> 留存逐轮证据。</div>
+  </section>
+
+  <!-- STEP 06 READ REPORT -->
+  <section id="s6">
+    <div class="step-head"><span class="step-no">Step 06</span><h2>读优化报告</h2></div>
+    <p class="step-sub">优化结束后，<strong>优先打开 HTML 报告</strong>快速定位结果；需要精确工程判断时再看 JSON 与逐轮记录。报告把搜索过程沉淀的经验结构化呈现，既是结果，也是理解电路的材料。</p>
+
+    <div class="file">
+      <div class="file-bar">PROJECT_DIR/reports/ · 关键产物</div>
+<pre><span class="seg"><span class="k">optimizer_insight_report.html</span>   <span class="seg-note"># ← 首选，浏览器打开，含可视化</span></span>
+<span class="seg"><span class="k">optimizer_insight_report.json</span>    <span class="seg-note"># 结构化，供工程分析与智能体消费</span></span>
+<span class="seg"><span class="k">optimizer_decision_report.md</span>     <span class="seg-note"># 决策与推荐依据</span></span>
+<span class="seg"><span class="k">optimizer_evaluations.jsonl</span>      <span class="seg-note"># 逐轮求值记录</span></span></pre>
+    </div>
+
+    <p style="margin:22px 0 12px">打开 <code>optimizer_insight_report.html</code>，重点看四项：</p>
+    <div class="read-grid">
+      <div class="read-card">
+        <div class="rc-no">看 · 01</div>
+        <h4>最佳可行候选</h4>
+        <p>满足全部约束、目标最优的那个点，及其全部 IC 指标值。附近几个次优点构成"最优区域"，便于横向比较。</p>
+      </div>
+      <div class="read-card">
+        <div class="rc-no">看 · 02</div>
+        <h4>收敛曲线</h4>
+        <p>目标值随求值次数的变化。判断优化是否充分收敛——若末端仍在下降，下一轮可加大预算。</p>
+      </div>
+      <div class="read-card">
+        <div class="rc-no">看 · 03</div>
+        <h4>参数—目标散点</h4>
+        <p>每个设计变量与目标的关系。识别哪些变量影响显著、哪些可以忽略——这正是手动扫参才能积累的经验。</p>
+      </div>
+      <div class="read-card">
+        <div class="rc-no">看 · 04</div>
+        <h4>范围收窄建议</h4>
+        <p>基于本轮观测，建议下一轮把哪些变量的搜索范围收窄。确认后写入新一轮需求文件即可迭代。</p>
+      </div>
+    </div>
+
+    <div class="yield"><span class="y-tag">产出</span>你拿到了第一次优化的结果，以及对这块电路变量如何影响性能的理解。</div>
+  </section>
+
+  <!-- NEXT -->
+  <section id="next">
+    <div class="step-head"><span class="step-no">下一步</span><h2>跑通之后</h2></div>
+    <p class="step-sub">Quickstart 到此结束。以下主题在<strong>产品详细说明（User Guide）</strong>中展开——逐设置、逐模式、常见报错的完整参考。</p>
+    <div class="next-grid">
+      <div class="next-card">
+        <div class="nx-tag">迭代优化</div>
+        <h4>据报告再跑一轮</h4>
+        <p>依据范围建议与变量关系，修改需求文件中的变量边界或约束，再次运行，逐步逼近最优区域。</p>
+      </div>
+      <div class="next-card">
+        <div class="nx-tag">fix_run 模式</div>
+        <h4>定点表征</h4>
+        <p>对一组已知参数点跑仿真、导出波形 CSV，用于 corner 表征或定点验证——不进行寻优。</p>
+      </div>
+      <div class="next-card">
+        <div class="nx-tag">完整参考</div>
+        <h4>逐项设置与排错</h4>
+        <p>每个字段、每种模式（多 testbench / 多 corner / 历史暖启动）、SSH 完整配置与常见报错的详细说明。</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    IC Auto Opt Workflow · Quick Start · <a href="introduction.html">系统介绍</a> · <a href="https://github.com/HAIDERZz/IC-opt-workflow">GitHub</a>
+  </footer>
+
+</main>
+
+<script>
+  const btns = document.querySelectorAll('.ms-btn');
+  const setMode = (mode) => {
+    btns.forEach(b => {
+      const on = b.dataset.ms === mode;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-ms-panel]').forEach(p => {
+      p.hidden = p.dataset.msPanel !== mode;
+    });
+    try { localStorage.setItem('ic-opt-qs-mode', mode); } catch (e) {}
+  };
+  btns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.ms)));
+  let initial = 'local';
+  try { const saved = localStorage.getItem('ic-opt-qs-mode'); if (saved === 'local' || saved === 'ssh') initial = saved; } catch (e) {}
+  setMode(initial);
+</script>
+</body>
+</html>

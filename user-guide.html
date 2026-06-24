@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>User Guide · IC Auto Opt Workflow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B1115; --panel:#121A1F; --panel-2:#17222A;
+    --ch1:#F5A524; --ch2:#46B9B0;
+    --ch1-dim:rgba(245,165,36,.14); --ch2-dim:rgba(70,185,176,.14);
+    --bone:#E7E3D8; --mute:#7C8A92; --grid:#1A272E; --rule:#243239;
+    --bad:#E06A5A; --good:#7FB069; --term-bg:#090E12;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--ink);color:var(--bone);font-family:'IBM Plex Sans',system-ui,sans-serif;font-weight:300;line-height:1.7;-webkit-font-smoothing:antialiased}
+  body::before{content:"";position:fixed;inset:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:48px 48px;opacity:.25;pointer-events:none;z-index:0;mask-image:radial-gradient(ellipse 70% 50% at 30% 0%,#000 30%,transparent 90%)}
+  h1,h2,h3,h4{font-family:'Space Grotesk',system-ui,sans-serif;font-weight:600;letter-spacing:-.01em}
+  code{font-family:'IBM Plex Mono',monospace;font-size:.84em;background:var(--panel-2);padding:.1em .4em;border-radius:3px;color:var(--ch1);border:1px solid var(--rule)}
+  a{color:var(--ch2);text-decoration:none;border-bottom:1px solid transparent}
+  a:hover{border-bottom-color:var(--ch2)}
+
+  /* layout: sticky TOC + main */
+  .layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:0;max-width:1280px;margin:0 auto;position:relative;z-index:1}
+  .toc{position:sticky;top:0;align-self:start;max-height:100vh;overflow-y:auto;padding:32px 20px 32px 28px;border-right:1px solid var(--rule);height:100vh}
+  .toc-brand{font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--ch1);letter-spacing:.16em;text-transform:uppercase;margin-bottom:6px}
+  .toc-title{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:1.05rem;margin:0 0 22px;color:var(--bone)}
+  .toc ol{list-style:none;padding:0;margin:0;counter-reset:toc}
+  .toc li{counter-increment:toc;margin:0}
+  .toc li a{display:block;padding:7px 10px 7px 32px;position:relative;font-size:.84rem;color:var(--mute);border:none;border-radius:5px;line-height:1.4;transition:all .15s}
+  .toc li a::before{content:counter(toc,decimal-leading-zero);position:absolute;left:8px;top:7px;font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--rule);font-weight:600}
+  .toc li a:hover{color:var(--bone);background:var(--panel)}
+  .toc li a::before{color:var(--ch2)}
+  .toc li.pending a{color:#52606a}
+  .toc li.pending a::before{color:#33414a}
+  .toc li.pending a::after{content:"待补";float:right;font-size:.6rem;color:#3a4850;font-family:'IBM Plex Mono',monospace;letter-spacing:.04em;margin-top:2px}
+  .toc-foot{margin-top:22px;padding-top:18px;border-top:1px solid var(--rule);font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--mute);line-height:1.8}
+  .toc-foot a{color:var(--mute);border:none;display:block}
+  .toc-foot a:hover{color:var(--ch1)}
+
+  .main{padding:0 40px 80px;min-width:0}
+
+  /* chapter */
+  .chapter{padding:48px 0 24px;border-bottom:1px solid var(--rule);scroll-margin-top:24px}
+  .chapter:first-child{padding-top:56px}
+  .ch-num{font-family:'IBM Plex Mono',monospace;font-size:.74rem;color:var(--ch2);letter-spacing:.16em;text-transform:uppercase;margin-bottom:8px}
+  .chapter h2{font-size:clamp(1.6rem,3vw,2.2rem);margin:0 0 14px}
+  .ch-lede{color:var(--mute);max-width:68ch;margin:0 0 32px;font-size:1rem;line-height:1.75}
+
+  /* section blocks (ch1) */
+  .sub{margin:34px 0 10px}
+  .sub h3{font-size:1.18rem;margin:0 0 6px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .sub h3 .anch{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--ch1);font-weight:500}
+  .sub .sub-p{color:#B5B1A6;margin:0 0 14px;max-width:68ch;font-size:.94rem;line-height:1.75}
+  .sub .sub-p strong{color:var(--bone);font-weight:500}
+
+  .sec-block{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:20px 22px;margin:14px 0;scroll-margin-top:24px}
+  .sec-block .sb-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+  .sec-block .sb-name{font-family:'IBM Plex Mono',monospace;font-size:.9rem;color:var(--ch1);font-weight:600}
+  .sec-block .sb-mode{font-family:'IBM Plex Mono',monospace;font-size:.64rem;padding:2px 8px;border-radius:12px;letter-spacing:.04em}
+  .sec-block .sb-mode.all{background:var(--ch2-dim);color:var(--ch2);border:1px solid var(--ch2)}
+  .sec-block .sb-mode.opt{background:var(--ch1-dim);color:var(--ch1);border:1px solid var(--ch1)}
+  .sec-block .sb-mode.fix{background:rgba(70,185,176,.1);color:var(--ch2);border:1px dashed var(--ch2)}
+  .sec-block .sb-mode.opt-only{background:var(--ch1-dim);color:var(--ch1);border:1px dashed var(--ch1)}
+  .sec-block .sb-use{font-size:.9rem;color:#B5B1A6;margin:0 0 12px;line-height:1.7}
+  .sec-block .sb-use strong{color:var(--bone);font-weight:500}
+
+  .fields{margin:8px 0 4px}
+  .fl-row{display:grid;grid-template-columns:170px 1fr;gap:14px;padding:8px 0;border-bottom:1px solid var(--grid)}
+  .fl-row:last-child{border-bottom:none}
+  .fl-name{font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--ch1)}
+  .fl-desc{font-size:.84rem;color:#ACAAA0;line-height:1.6}
+  .fl-desc b{color:var(--bone);font-weight:500}
+
+  .mini-file{background:var(--term-bg);border:1px solid var(--rule);border-radius:6px;margin:10px 0 0;overflow:hidden}
+  .mini-file pre{margin:0;padding:11px 14px;font-family:'IBM Plex Mono',monospace;font-size:.74rem;line-height:1.75;color:#C7C3B8;overflow-x:auto;white-space:pre}
+  .mini-file pre .k{color:var(--ch1)} .mini-file pre .v{color:var(--ch2)} .mini-file pre .c{color:var(--mute);font-style:italic}
+
+  /* overview tables */
+  .ov-table{width:100%;border-collapse:collapse;font-size:.86rem;margin:8px 0 4px}
+  .ov-table th,.ov-table td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--rule);vertical-align:top}
+  .ov-table th{font-family:'IBM Plex Mono',monospace;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:500}
+  .ov-table td .tname{font-family:'IBM Plex Mono',monospace;color:var(--ch1);font-size:.82rem}
+  .ov-table tr:hover td{background:rgba(245,165,36,.03)}
+  .ov-table .yes{color:var(--good)} .ov-table .no{color:#445056}
+  .ov-wrap{overflow-x:auto;border:1px solid var(--rule);border-radius:8px}
+
+  /* misc blocks */
+  .note{background:var(--panel);border:1px solid var(--rule);border-left:3px solid var(--ch1);border-radius:0 7px 7px 0;padding:13px 18px;margin:14px 0;font-size:.88rem;color:#C7C3B8;line-height:1.7}
+  .note .n-tag{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--ch1);letter-spacing:.08em;text-transform:uppercase;margin-right:8px}
+  .note.warn{border-left-color:var(--bad)} .note.warn .n-tag{color:var(--bad)}
+  .note.tip{border-left-color:var(--ch2)} .note.tip .n-tag{color:var(--ch2)}
+
+  /* placeholder chapter */
+  .placeholder{padding:60px 0;text-align:center;color:var(--mute)}
+  .placeholder .ph-num{font-family:'IBM Plex Mono',monospace;font-size:.74rem;color:var(--ch2);letter-spacing:.16em;text-transform:uppercase;margin-bottom:8px}
+  .placeholder h2{font-size:1.6rem;margin:0 0 10px;color:#5a6770}
+  .placeholder p{font-family:'IBM Plex Mono',monospace;font-size:.82rem;color:#4a5760;margin:0}
+
+  footer.pg{padding:40px 0 60px;text-align:center;color:var(--mute);font-family:'IBM Plex Mono',monospace;font-size:.76rem}
+  footer.pg a{color:var(--mute)}footer.pg a:hover{color:var(--ch1)}
+
+  @media(max-width:900px){
+    .layout{grid-template-columns:1fr}
+    .toc{position:relative;top:auto;height:auto;max-height:none;border-right:none;border-bottom:1px solid var(--rule);padding:24px 28px}
+    .main{padding:0 24px 60px}
+    .fl-row{grid-template-columns:1fr;gap:4px}
+  }
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- TOC -->
+  <nav class="toc" aria-label="目录">
+    <div class="toc-brand">IC Auto Opt</div>
+    <div class="toc-title">User Guide</div>
+    <ol>
+      <li><a href="#ch1">需求文件参考</a></li>
+      <li><a href="#ch2">命令参考</a></li>
+      <li><a href="#ch3">optimize 详解</a></li>
+      <li><a href="#ch4">fix_run 详解</a></li>
+      <li><a href="#ch5">历史暖启动</a></li>
+      <li><a href="#ch6">部署参考</a></li>
+      <li><a href="#ch7">报告产物参考</a></li>
+      <li><a href="#ch8">迭代工作流</a></li>
+      <li><a href="#ch9">故障排除</a></li>
+      <li><a href="#ch10">附录</a></li>
+    </ol>
+    <div class="toc-foot">
+      <a href="introduction.html">← 系统介绍</a>
+      <a href="quickstart.html">← 快速上手</a>
+      <a href="https://github.com/HAIDERZz/IC-opt-workflow">GitHub →</a>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- ===== CH1 需求文件参考 ===== -->
+    <section class="chapter" id="ch1">
+      <div class="ch-num">第 1 章</div>
+      <h2>需求文件参考</h2>
+      <p class="ch-lede"><code>opt_requirement.md</code> 是首次真实运行的合同——它选定工作模式，并承载该模式下所有机器关键的值（变量、指标、约束、仿真资源、优化器设置）。<strong>首次运行不要用命令行 flag 覆盖这些值</strong>；命令行的 <code>--continue</code> 仅用于为既有项目追加预算。</p>
+
+      <div class="sub">
+        <h3>1.1 section 总览 <span class="anch">按模式分组</span></h3>
+        <p class="sub-p">每个 section 在文件中出现一次，内含一个 YAML 代码块。不同模式共享一组基础 section，再按需追加模式专属或场景专属的 section。</p>
+        <div class="ov-wrap">
+          <table class="ov-table">
+            <thead><tr><th>分组</th><th>包含的 section</th></tr></thead>
+            <tbody>
+              <tr><td><b style="color:var(--bone)">所有真实运行</b></td><td><code>Workflow</code> · <code>Project</code> · <code>Maestro Source</code> · <code>Spectre Settings</code> · <code>Approval Checklist</code></td></tr>
+              <tr><td><b style="color:var(--bone)">optimize 专属</b></td><td><code>Design Variables</code> · <code>Metrics</code> · <code>Constraints</code> · <code>Objective</code> · <code>Optimizer Settings</code></td></tr>
+              <tr><td><b style="color:var(--bone)">fix_run 专属</b></td><td><code>Fixed Points</code> · <code>Waveform Exports</code></td></tr>
+              <tr><td><b style="color:var(--bone)">多工艺角（可选）</b></td><td><code>Process Corners</code></td></tr>
+              <tr><td><b style="color:var(--bone)">历史暖启动（可选，仅 optimize）</b></td><td><code>History Warm Start</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note tip"><span class="n-tag">默认</span>若省略 <code>Workflow</code> section，文件被视为 optimize 需求（向后兼容）。</div>
+      </div>
+
+      <div class="sub">
+        <h3>1.2 逐 section 详解</h3>
+        <p class="sub-p">以下按"基础 → optimize → fix_run → 可选"顺序，逐一说明每个 section 的用途、关键字段与示例。</p>
+
+        <div class="sec-block" id="s-workflow">
+          <div class="sb-head"><span class="sb-name">Workflow</span><span class="sb-mode all">所有运行</span></div>
+          <p class="sb-use">选择工作模式与起始 run id。省略时默认 <code>optimize</code>。</p>
+          <div class="mini-file"><pre><span class="k">schema_version:</span> <span class="v">"1.0"</span>
+<span class="k">mode:</span> <span class="v">optimize</span>          <span class="c"># 或 fix_run</span>
+<span class="k">starting_run_id:</span> <span class="v">real_001</span></pre></div>
+        </div>
+
+        <div class="sec-block" id="s-project">
+          <div class="sb-head"><span class="sb-name">Project</span><span class="sb-mode all">所有运行</span></div>
+          <p class="sb-use">项目元信息与求值后端。</p>
+          <div class="fields">
+            <div class="fl-row"><div class="fl-name">project_name</div><div class="fl-desc">项目标识，用于报告与产物命名。</div></div>
+            <div class="fl-row"><div class="fl-name">backend</div><div class="fl-desc"><b>maestro_exported_spectre_deck</b>：用 Maestro 导出的 Spectre deck 求值（当前发布支持的路径）。</div></div>
+          </div>
+        </div>
+
+        <div class="sec-block" id="s-maestro">
+          <div class="sb-head"><span class="sb-name">Maestro Source</span><span class="sb-mode all">所有运行</span></div>
+          <p class="sb-use">指向你在 Maestro / ADE 里跑通的仿真起点。<strong>单 testbench</strong>用顶层字段；<strong>多 testbench</strong>用 <code>testbenches:</code> 列表，随后每个 metric / waveform 用 <code>testbench:</code> 路由键归属到对应 testbench。</p>
+          <div class="fields">
+            <div class="fl-row"><div class="fl-name">maestro_point_root</div><div class="fl-desc"><b>必须是包含 <code>netlist/input.scs</code> 的结果点目录本身</b>——不要指向 <code>input.scs</code> 文件，也不要指向 <code>psf/</code> 目录。</div></div>
+            <div class="fl-row"><div class="fl-name">test_name / corner</div><div class="fl-desc">testbench 名称与源点 corner（单 tb 用顶层；多 tb 在每个 testbench 条目内）。</div></div>
+          </div>
+          <div class="note warn"><span class="n-tag">路径形态</span>典型为 <code>/home/username/simulation/&lt;lib&gt;/&lt;cellview&gt;/maestro/results/maestro/Interactive.N/1/&lt;test_name&gt;</code>。用你 Maestro run 实际生成的 <code>Interactive.N</code> 编号与末级 testbench 目录。</div>
+        </div>
+
+        <div class="sec-block" id="s-variables">
+          <div class="sb-head"><span class="sb-name">Design Variables</span><span class="sb-mode opt">optimize</span></div>
+          <p class="sb-use">要搜索的设计参数及其合法取值网格。</p>
+          <div class="fields">
+            <div class="fl-row"><div class="fl-name">kind: integer</div><div class="fl-desc">整数变量，<code>lower/upper/step</code> 定义整数取值。</div></div>
+            <div class="fl-row"><div class="fl-name">kind: continuous_step</div><div class="fl-desc">带步进的连续变量（如 <code>0.6u~1.2u step 0.2u</code>）；优化器候选会吸附到合法网格。</div></div>
+          </div>
+        </div>
+
+        <div class="sec-block" id="s-metrics">
+          <div class="sb-head"><span class="sb-name">Metrics</span><span class="sb-mode opt">optimize</span></div>
+          <p class="sb-use">标量指标。<code>ocean_expression</code> 被<strong>原样复制进 OCEAN replay 脚本</strong>——系统不会改写或重新解释 Calculator / OCEAN 公式，故结果与 ADE 一致。多 testbench 时加 <code>testbench:</code> 路由键。</p>
+          <div class="mini-file"><pre><span class="c"># 单 testbench</span>
+- <span class="k">name:</span> <span class="v">NF_3G</span>  <span class="k">unit:</span> <span class="v">dB</span>
+  <span class="k">ocean_expression:</span> <span class="v">value(getData("NF" ?result "pnoise") 3e+09)</span>
+<span class="c"># 多 testbench：加 testbench 路由</span>
+- <span class="k">name:</span> <span class="v">NF_3G</span>  <span class="k">testbench:</span> <span class="v">cg_nf</span>
+  <span class="k">ocean_expression:</span> <span class="v">value(getData("NF" ?result "pnoise") 3e+09)</span></pre></div>
+          <div class="note tip"><span class="n-tag">注意</span>优化器指标必须是标量；完整波形 CSV 导出属于 fix_run 的 <code>Waveform Exports</code>。</div>
+        </div>
+
+        <div class="sec-block" id="s-constraints">
+          <div class="sb-head"><span class="sb-name">Constraints</span><span class="sb-mode opt">optimize</span></div>
+          <p class="sb-use">定义"可行"的边界。仅满足全部约束的候选才被视为可行。</p>
+          <div class="fields">
+            <div class="fl-row"><div class="fl-name">metric / op / value</div><div class="fl-desc"><code>op</code> 为 <code>lt|le|gt|ge</code>。例如 <code>NF_3G lt 9 dB</code>。</div></div>
+          </div>
+        </div>
+
+        <div class="sec-block" id="s-objective">
+          <div class="sb-head"><span class="sb-name">Objective</span><span class="sb-mode opt">optimize</span></div>
+          <p class="sb-use">优化方向与目标表达式。<code>direction</code> 为 <code>minimize|maximize</code>；<code>expression</code> 为某指标名或由指标组成的 FoM 公式。</p>
+        </div>
+
+        <div class="sec-block" id="s-corners">
+          <div class="sb-head"><span class="sb-name">Process Corners</span><span class="sb-mode all">可选 · 多角</span></div>
+          <p class="sb-use">当同一候选或定点需在多个 model section 或 corner 变量下评估时使用。每个候选先跑完所有 corner，再按策略聚合成<strong>一条</strong>观测。</p>
+          <div class="fields">
+            <div class="fl-row"><div class="fl-name">objective_policy</div><div class="fl-desc"><b>worst_case</b>：目标取各角最差值（常用）。</div></div>
+            <div class="fl-row"><div class="fl-name">constraint_policy</div><div class="fl-desc"><b>all_corners</b>：所有角都满足约束，候选才可行（常用）。</div></div>
+            <div class="fl-row"><div class="fl-name">corners[]</div><div class="fl-desc">每项含 <code>id</code>、<code>model_section</code>、<code>variables</code>（通用 netlist 参数覆盖；名为 <code>temperature</code> 不会被特殊处理）。</div></div>
+          </div>
+        </div>
+
+        <div class="sec-block" id="s-history">
+          <div class="sb-head"><span class="sb-name">History Warm Start</span><span class="sb-mode opt-only">可选 · 仅 optimize</span></div>
+          <p class="sb-use">新优化项目复用同电路既有项目的兼容历史。不同于 <code>--continue</code>（延续同一项目、不重读需求）。渲染为 <code>config/history_warm_start.yaml</code>。<strong>不支持 fix_run，不能与 <code>--continue</code> 同用</strong>。</p>
+          <div class="fields">
+            <div class="fl-row"><div class="fl-name">sources[]</div><div class="fl-desc">同电路上一轮项目路径与标签。</div></div>
+            <div class="fl-row"><div class="fl-name">max_observations / warm_start_strategy</div><div class="fl-desc">观测上限与策略（如 <code>topk</code>）。</div></div>
+          </div>
+          <div class="note"><span class="n-tag">严格契约</span>新旧项目变量名必须完全一致；不复用旧的目标/约束值，仅复用原始指标并按当前需求重算；超出当前变量空间的点被拒为 <code>out_of_current_space</code>。</div>
+        </div>
+
+        <div class="sec-block" id="s-fixed">
+          <div class="sb-head"><span class="sb-name">Fixed Points</span><span class="sb-mode fix">fix_run</span></div>
+          <p class="sb-use">列出要仿真的精确参数点。每个参数名必须对应一个设计变量或顶层 Spectre 参数。</p>
+          <div class="mini-file"><pre><span class="k">points:</span>
+  - <span class="k">candidate_id:</span> <span class="v">user_point_001</span>
+    <span class="k">parameters:</span> <span class="v">{F: '24', W: 0.8u, L: 30n}</span></pre></div>
+        </div>
+
+        <div class="sec-block" id="s-waveform">
+          <div class="sb-head"><span class="sb-name">Waveform Exports</span><span class="sb-mode fix">fix_run</span></div>
+          <p class="sb-use">要导出为 CSV 的 OCEAN 波形表达式。</p>
+          <div class="fields">
+            <div class="fl-row"><div class="fl-name">nil_policy: fail</div><div class="fl-desc">波形缺失时令 child 运行失败，而非静默产出不全证据（推荐）。</div></div>
+          </div>
+        </div>
+
+        <div class="sec-block" id="s-spectre">
+          <div class="sb-head"><span class="sb-name">Spectre Settings</span><span class="sb-mode all">所有运行</span></div>
+          <p class="sb-use">仿真资源。<code>output_format</code> 须为 <code>psfxl</code>（OCEAN 指标提取仅支持该格式）。</p>
+          <div class="fields">
+            <div class="fl-row"><div class="fl-name">preset</div><div class="fl-desc">精度档（<code>ax</code> 为日常推荐；详见第 3 章）。</div></div>
+            <div class="fl-row"><div class="fl-name">parallel_jobs</div><div class="fl-desc"><b>optimize</b>：候选级 Spectre 进程并发；<b>fix_run</b>：同一 fixed point 内 testbench/corner child 并发（fixed point 本身串行）。</div></div>
+            <div class="fl-row"><div class="fl-name">threads_per_run</div><div class="fl-desc">单次 Spectre 仿真的 <code>+mt</code> 线程数。</div></div>
+            <div class="fl-row"><div class="fl-name">require_license_check</div><div class="fl-desc">doctor 时运行真实 license probe。</div></div>
+          </div>
+        </div>
+
+        <div class="sec-block" id="s-optimizer">
+          <div class="sb-head"><span class="sb-name">Optimizer Settings</span><span class="sb-mode opt">optimize</span></div>
+          <p class="sb-use">算法、预算与并发。生产策略三选一：<code>openbox_gp_eic</code> / <code>openbox_prf_eic</code> / <code>turbo_trust_region</code>（<code>random_baseline</code> 仅诊断用）。</p>
+          <div class="fields">
+            <div class="fl-row"><div class="fl-name">max_evaluations</div><div class="fl-desc">求值上限，每次求值即一次 Spectre 仿真。</div></div>
+            <div class="fl-row"><div class="fl-name">batch_size</div><div class="fl-desc">每批候选数。</div></div>
+            <div class="fl-row"><div class="fl-name">optimizer_cpu_threads</div><div class="fl-desc">仅限制 Python 优化器侧的 CPU 线程（与 Spectre 的 <code>+mt</code> 无关）。</div></div>
+            <div class="fl-row"><div class="fl-name">failure_penalty</div><div class="fl-desc">仿真失败时的目标惩罚值（禁止 nan/inf，否则破坏代理模型）。</div></div>
+          </div>
+        </div>
+
+        <div class="sec-block" id="s-approval">
+          <div class="sb-head"><span class="sb-name">Approval Checklist</span><span class="sb-mode all">所有运行</span></div>
+          <p class="sb-use">四项布尔，表示你已确认指标公式、Maestro 源、变量边界、仿真资源这四类<strong>机器关键输入</strong>。全部为 <code>true</code> 才会进入真实执行。</p>
+        </div>
+      </div>
+
+      <div class="sub" id="s-scenarios">
+        <h3>1.3 五场景模板对照 <span class="anch">从最简到复杂</span></h3>
+        <p class="sub-p">仓库 <code>examples/spectre_maestro_project/</code> 提供六个模板。下表对照它们的结构差异——从最简结构"长"出各场景。</p>
+        <div class="ov-wrap">
+          <table class="ov-table">
+            <thead><tr><th>模板</th><th>mode</th><th>Maestro Source</th><th>多角</th><th>暖启动</th><th>专属段</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tname">opt_requirement.md</span></td><td>optimize</td><td>单 tb</td><td class="no">—</td><td class="no">—</td><td>—</td></tr>
+              <tr><td><span class="tname">.multi_testbench</span></td><td>optimize</td><td><b>testbenches:</b> 列表</td><td class="no">—</td><td class="no">—</td><td>Metrics 加 <code>testbench:</code> 路由</td></tr>
+              <tr><td><span class="tname">.multi_corner</span></td><td>optimize</td><td>单 tb</td><td class="yes">Process Corners</td><td class="no">—</td><td>—</td></tr>
+              <tr><td><span class="tname">.multi_tb_corner</span></td><td>optimize</td><td><b>testbenches:</b> 列表</td><td class="yes">Process Corners</td><td class="no">—</td><td>两者组合</td></tr>
+              <tr><td><span class="tname">.history_warm_start</span></td><td>optimize</td><td>多 tb</td><td class="no">—</td><td class="yes">History Warm Start</td><td>—</td></tr>
+              <tr><td><span class="tname">.fix_run</span></td><td>fix_run</td><td>多 tb</td><td class="yes">Process Corners</td><td class="no">—</td><td><b>Fixed Points</b> + <b>Waveform Exports</b>（取代 Metrics/Objective/Optimizer）</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note tip"><span class="n-tag">完整字段底稿</span>各模板的逐字段说明见仓库自带 <code>examples/spectre_maestro_project/OPT_REQUIREMENT_README.md</code>。</div>
+      </div>
+    </section>
+
+    <!-- ===== CH2 占位（第一批填充） ===== -->
+    <section class="chapter" id="ch2">      <div class="ch-num">第 2 章</div>
+      <h2>命令参考</h2>
+      <p class="ch-lede">两个入口：<code>ic-opt</code> 是产品入口，覆盖日常的体检、优化、续跑；<code>hermes-workflow</code> 是底层工作流命令，用于分步操作或排障。两者的 <code>--help</code> 均由 typer 自动生成。</p>
+
+      <div class="sub">
+        <h3>2.1 <code>ic-opt</code> · 产品入口 <span class="anch">日常使用</span></h3>
+        <p class="sub-p">项目目录 <code>PROJECT_DIR</code> 是位置参数——它是<strong> Linux 服务器上</strong>含 <code>opt_requirement.md</code> 的项目路径（local 时为工具同机，SSH 时为远端绝对路径）。</p>
+        <div class="mini-file"><pre><span class="k">ic-opt</span> <span class="v">PROJECT_DIR</span> [<span class="k">--doctor</span> | <span class="k">--real</span> | <span class="k">--real --continue</span> N]
+       [<span class="k">--ssh-profile</span> PROFILE] [<span class="k">--cadence-cshrc</span> PATH] [<span class="k">--dry-orchestration</span>]</pre></div>
+        <div class="ov-wrap">
+          <table class="ov-table">
+            <thead><tr><th>选项</th><th>作用</th><th>备注</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tname">--doctor</span></td><td>体检：校验需求、确认 Maestro point、探测 license、检查工具链</td><td>不调用 Spectre；真实运行前必跑</td></tr>
+              <tr><td><span class="tname">--real</span></td><td>运行批准的真实优化路径</td><td>需 Approval Checklist 全 <code>true</code></td></tr>
+              <tr><td><span class="tname">--continue N</span></td><td>为既有项目追加 N 次求值</td><td>需配合 <code>--real</code>；<b>不重读</b>已改动的需求文件</td></tr>
+              <tr><td><span class="tname">--dry-orchestration</span></td><td>离线编排门：跑到包生成就停</td><td>仅 local optimize 首跑；不支持 SSH / fix_run / 续跑</td></tr>
+              <tr><td><span class="tname">--ssh-profile</span></td><td>远程 Linux EDA 服务器的 OpenSSH profile</td><td>省略即 local；远程须配 <code>~/.ssh/config</code></td></tr>
+              <tr><td><span class="tname">--cadence-cshrc</span></td><td>Cadence csh 环境脚本路径</td><td>覆盖默认查找顺序（见 9.4）</td></tr>
+              <tr><td><span class="tname">--help</span></td><td>打印帮助</td><td>typer 自动生成</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note tip"><span class="n-tag">典型组合</span>体检 <code>ic-opt PROJECT --doctor</code>；首跑 <code>ic-opt PROJECT --real</code>；续跑 <code>ic-opt PROJECT --real --continue 20</code>；远程 <code>ic-opt --ssh-profile eda-lab /remote/PROJECT --real</code>。</div>
+      </div>
+
+      <div class="sub">
+        <h3>2.2 <code>hermes-workflow</code> · 底层工作流命令 <span class="anch">分步 / 排障</span></h3>
+        <p class="sub-p">日常用 <code>ic-opt</code> 即可；下列子命令用于细粒度分步操作或排障（<code>hermes-workflow &lt;子命令&gt; PROJECT</code>）。</p>
+        <div class="ov-wrap">
+          <table class="ov-table">
+            <thead><tr><th>分组</th><th>子命令</th></tr></thead>
+            <tbody>
+              <tr><td><b style="color:var(--bone)">需求与就绪</b></td><td><code>check-requirement</code> · <code>prepare-from-requirement</code> · <code>validate</code> · <code>check-project-ready</code> · <code>check-toolchain-env</code> · <code>preflight-health</code></td></tr>
+              <tr><td><b style="color:var(--bone)">网表与打包</b></td><td><code>prepare-netlist</code> · <code>package</code> · <code>package-optimizer-task</code></td></tr>
+              <tr><td><b style="color:var(--bone)">真实运行（分步）</b></td><td><code>prepare-real-run</code> · <code>prepare-next-real-run</code> · <code>prepare-candidate-real-run</code> · <code>approve</code> · <code>dry-run</code></td></tr>
+              <tr><td><b style="color:var(--bone)">初始化</b></td><td><code>init</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note"><span class="n-tag">用途</span>例如 <code>hermes-workflow check-requirement PROJECT</code> 单独校验需求文件结构，<code>validate</code> 校验生成的配置，便于在 <code>--doctor</code> 之外快速定位需求层问题。</div>
+      </div></section>
+
+    <!-- ===== CH3-8 占位 ===== -->
+    <section class="chapter" id="ch3">      <div class="ch-num">第 3 章</div>
+      <h2>optimize 详解</h2>
+      <p class="ch-lede">optimize 模式由优化器驱动设计空间搜索。本章详述其各环节：变量空间、指标一致性、约束与目标、三档策略、初始化采样、多 testbench/多 corner 聚合、收敛与终止。</p>
+
+      <div class="sub">
+        <h3>3.1 设计变量与变量空间 <span class="anch">离散网格</span></h3>
+        <p class="sub-p">优化器在变量空间的合法网格上搜索。两种变量类型：</p>
+        <div class="fields">
+          <div class="fl-row"><div class="fl-name">kind: integer</div><div class="fl-desc">整数变量。<code>lower/upper/step</code> 定义整数取值集合。</div></div>
+          <div class="fl-row"><div class="fl-name">kind: continuous_step</div><div class="fl-desc">带步进的连续变量（如 <code>0.6u~1.2u step 0.2u</code>）。优化器生成的连续候选会<b>吸附到最近的合法网格点</b>——吸附代价小的场景适合 TuRBO，粗网格应选 PRF。</div></div>
+        </div>
+      </div>
+
+      <div class="sub">
+        <h3>3.2 指标求值的一致性 <span class="anch">= ADE calculator</span></h3>
+        <p class="sub-p">指标的 <code>ocean_expression</code> 被<strong>原样复制进 OCEAN replay 脚本</strong>，系统不重写、不重新解释 Calculator / OCEAN 公式。因此指标定义与 ADE 计算器严格一致，结果可审计。多 testbench 时，每个指标用 <code>testbench:</code> 路由键归属到求值的 testbench。</p>
+        <div class="note warn"><span class="n-tag">禁止</span>不要把 ADE/Maestro 已验证的公式改写成另一种方言——这会破坏一致性保证。</div>
+      </div>
+
+      <div class="sub">
+        <h3>3.3 约束与目标 <span class="anch">可行性与方向</span></h3>
+        <p class="sub-p"><strong>约束</strong>定义可行域（满足全部约束的候选才可行）；<strong>目标</strong>定义优化方向（minimize/maximize 某指标或 FoM 公式）。优化器在可行候选中优化目标。</p>
+        <div class="fields">
+          <div class="fl-row"><div class="fl-name">failure_penalty</div><div class="fl-desc">仿真失败时的目标惩罚值（默认 1e6）。<b>禁止 nan/inf</b>——会破坏代理模型、导致优化器发散。</div></div>
+          <div class="fl-row"><div class="fl-name">dB / dBm 注意</div><div class="fl-desc">若目标直接对 dB、dBm 这类带符号或对数域指标做乘除（尤其数值跨过 0），排序难以解释。需要调整时，建议下一轮改成线性域或归一化表达。</div></div>
+        </div>
+      </div>
+
+      <div class="sub">
+        <h3>3.4 优化器策略 <span class="anch">三档生产选择</span></h3>
+        <p class="sub-p">三档策略是面向用户的并列选择。GP+EIC 与 PRF+EIC 走 OpenBox 后端，TuRBO 走原生 TuRBO 后端——但该后端细节不应改变用户的选择方式。</p>
+        <div class="ov-wrap">
+          <table class="ov-table">
+            <thead><tr><th>策略</th><th>适用</th><th>避免</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tname">openbox_prf_eic</span><br><span style="color:var(--mute);font-size:.76rem">PRF 代理 · EIC 采集</span></td><td>变量步进粗、整数密集、噪声大、<b>可行域稀疏</b>（仅少数点满足约束）</td><td>极平滑连续空间</td></tr>
+              <tr><td><span class="tname">openbox_gp_eic</span><br><span style="color:var(--mute);font-size:.76rem">GP 代理 · EIC 采集</span></td><td>响应曲面平滑、维数较低</td><td>变量粗糙、仿真频繁失败</td></tr>
+              <tr><td><span class="tname">turbo_trust_region</span><br><span style="color:var(--mute);font-size:.76rem">连续信赖域</span></td><td>步长足够细（约 0.1 μ）、约束易满足、追求极致目标</td><td>粗离散网格、可行域稀疏——此场景宜用 PRF</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note"><span class="n-tag">诊断</span><code>algorithm: random, strategy: random_baseline</code> 仅用于检查仿真链路与衡量优化器是否带来增益，<strong>不是生产策略</strong>。</div>
+      </div>
+
+      <div class="sub">
+        <h3>3.5 初始化采样 <span class="anch">建立代理模型先验</span></h3>
+        <p class="sub-p">代理模型建立前，系统在变量空间生成初始观测作为先验。<code>initialization</code> 支持 <code>sobol</code>（默认）/ <code>latin_hypercube</code> / <code>random</code>。初始点数 <code>initial_trials</code> 在 auto 模式下为 <code>max(2 × 变量数, 1)</code>。可选的 History Warm Start（见第 5 章）可预载同电路历史，替代部分初始采样。</p>
+      </div>
+
+      <div class="sub">
+        <h3>3.6 多 testbench 与多 corner 聚合 <span class="anch">一条观测</span></h3>
+        <p class="sub-p">优化器不维护每角历史。每个候选先跑完所有 testbench × corner 组合，再聚合成<strong>一条观测</strong>送入优化器。</p>
+        <div class="mini-file"><pre><span class="c">candidate parameters</span>
+  → <span class="k">render each testbench/corner child</span>
+  → <span class="k">run Spectre / OCEAN per child</span>
+  → collect child metrics &amp; statuses
+  → <span class="k">build parent aggregate</span>
+  → one objective / one status
+  → <span class="k">one observation → optimizer history</span></pre></div>
+        <div class="fields">
+          <div class="fl-row"><div class="fl-name">objective_policy: worst_case</div><div class="fl-desc">目标取各角最差值（常用）。</div></div>
+          <div class="fl-row"><div class="fl-name">constraint_policy: all_corners</div><div class="fl-desc">所有角都满足约束，候选才可行（常用）。</div></div>
+        </div>
+        <div class="note tip"><span class="n-tag">失败 child</span>按 failure penalty 进入聚合结果。报告里的推荐点是 best observed feasible candidate，<strong>不是全局最优证明</strong>。</div>
+      </div>
+
+      <div class="sub">
+        <h3>3.7 收敛与终止 <span class="anch">预算与判定</span></h3>
+        <p class="sub-p">优化在求值次数达到 <code>max_evaluations</code> 时终止，或由 completion 判定成立（已收敛、无可行候选、目标不再改善）。<code>--continue N</code> 可为既有项目追加预算——但它<b>不重读已改动的需求文件</b>；要应用新的变量/约束/目标，请新建项目（可用 History Warm Start 衔接）。</p>
+      </div></section>
+    <section class="chapter" id="ch4">      <div class="ch-num">第 4 章</div>
+      <h2>fix_run 详解</h2>
+      <p class="ch-lede">fix_run 模式对设计者指定的固定参数点进行 Spectre/OCEAN 表征与波形 CSV 导出——<strong>不运行优化器</strong>，不生成优化器状态。适用于 corner 表征数据生成、波形导出、定点验证。</p>
+
+      <div class="sub">
+        <h3>4.1 模式定位 <span class="anch">表征而非寻优</span></h3>
+        <p class="sub-p">fix_run 产出的是表征证据，不是优化器推荐。它记录每个固定点在各 child 上的仿真、metric 与波形导出结果；不进入候选建议循环。</p>
+      </div>
+
+      <div class="sub">
+        <h3>4.2 Fixed Points <span class="anch">定点参数</span></h3>
+        <p class="sub-p">列出要仿真的精确参数点。每个参数名必须对应一个设计变量或顶层 Spectre 参数。</p>
+        <div class="mini-file"><pre><span class="k">points:</span>
+  - <span class="k">candidate_id:</span> <span class="v">user_point_001</span>
+    <span class="k">parameters:</span> <span class="v">{F: '24', W: 0.8u, L: 30n}</span></pre></div>
+      </div>
+
+      <div class="sub">
+        <h3>4.3 Waveform Exports <span class="anch">OCEAN 波形 → CSV</span></h3>
+        <p class="sub-p">列出要导出为 CSV 的 OCEAN 波形表达式（优化指标必须是标量，完整波形导出属于这里）。</p>
+        <div class="fields">
+          <div class="fl-row"><div class="fl-name">expression</div><div class="fl-desc">OCEAN 波形表达式，如 <code>getData("NF" ?result "pnoise")</code>。</div></div>
+          <div class="fl-row"><div class="fl-name">nil_policy: fail</div><div class="fl-desc">波形缺失时令 child 失败，而非静默产出不全证据（推荐）。</div></div>
+          <div class="fl-row"><div class="fl-name">testbench:</div><div class="fl-desc">多 testbench 时路由到对应 testbench。</div></div>
+        </div>
+      </div>
+
+      <div class="sub">
+        <h3>4.4 并发语义 <span class="anch">与 optimize 不同</span></h3>
+        <p class="sub-p">fix_run 下，<code>parallel_jobs</code> 控制同一 fixed point 内最多同时运行多少 testbench/corner child；<code>threads_per_run</code> 仍是每个 Spectre 进程的 <code>+mt</code> 线程数。<strong>多个 fixed point 按顺序执行</strong>（本 release 串行）。</p>
+      </div>
+
+      <div class="sub">
+        <h3>4.5 产物与验收 <span class="anch">不生成优化器状态</span></h3>
+        <p class="sub-p">fix_run 产出：</p>
+        <div class="mini-file"><pre><span class="c">reports/fix_run_report.json</span>
+<span class="c">runs/real/real_001/testbenches/&lt;tb&gt;/corners/&lt;corner&gt;/</span>
+  result_manifest.json
+  metrics/metric_result_manifest.json
+  metrics/waveform_export_manifest.json
+  metrics/waveforms/&lt;name&gt;.csv</pre></div>
+        <div class="note warn"><span class="n-tag">验收红线</span>fix_run <strong>不生成</strong> <code>state/optimizer_state.json</code>、<strong>不生成</strong> <code>optimizer_decision_report.md</code>。若这些出现，说明模式未被正确识别。成功时 <code>fix_run_report.json</code> 显示 <code>workflow_mode: fix_run</code>。</div>
+      </div></section>
+    <section class="chapter" id="ch5">      <div class="ch-num">第 5 章</div>
+      <h2>历史暖启动</h2>
+      <p class="ch-lede">History Warm Start 用于<strong>新建的 optimize 项目</strong>复用同一电路既有项目的兼容历史，让优化器从先验出发而非从零采样。它不同于 <code>--continue</code>，且仅支持 optimize、不支持 fix_run。</p>
+
+      <div class="sub">
+        <h3>5.1 与 --continue 的区别 <span class="anch">新项目 vs 延续</span></h3>
+        <div class="ov-wrap">
+          <table class="ov-table">
+            <thead><tr><th></th><th>History Warm Start</th><th>--continue N</th></tr></thead>
+            <tbody>
+              <tr><td><b style="color:var(--bone)">对象</b></td><td>新建项目，参考同电路上一轮</td><td>同一既有项目</td></tr>
+              <tr><td><b style="color:var(--bone)">需求文件</b></td><td>新项目的新需求（可改变量范围/约束/目标）</td><td><b>不重读</b>已改动需求</td></tr>
+              <tr><td><b style="color:var(--bone)">支持模式</b></td><td>仅 optimize</td><td>仅 optimize</td></tr>
+              <tr><td><b style="color:var(--bone)">能否并用</b></td><td colspan="2"><span style="color:var(--bad)">不能同时使用</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="sub">
+        <h3>5.2 配置 <span class="anch">渲染为 yaml</span></h3>
+        <p class="sub-p">需求文件中的 <code>History Warm Start</code> section 渲染为 <code>config/history_warm_start.yaml</code>。</p>
+        <div class="mini-file"><pre><span class="k">enabled:</span> <span class="v">true</span>
+<span class="k">sources:</span>
+  - <span class="k">path:</span> <span class="v">/path/to/previous_same_circuit_project</span>
+    <span class="k">label:</span> <span class="v">round1</span>
+<span class="k">max_observations:</span> <span class="v">200</span>
+<span class="k">warm_start_strategy:</span> <span class="v">topk</span></pre></div>
+      </div>
+
+      <div class="sub">
+        <h3>5.3 严格契约 <span class="anch">第一版规则</span></h3>
+        <div class="fields">
+          <div class="fl-row"><div class="fl-name">变量名一致</div><div class="fl-desc">新旧项目变量名必须<b>完全一致</b>，不做变量名映射，不接受旧项目多出的变量。变量范围可变。</div></div>
+          <div class="fl-row"><div class="fl-name">只复用 raw metrics</div><div class="fl-desc"><b>不复用</b>旧的目标/约束结果——只读取旧 run 的原始指标，按当前项目的目标与约束重新计算。</div></div>
+          <div class="fl-row"><div class="fl-name">metric 定义一致</div><div class="fl-desc">当前项目需要的 metric 定义必须与旧项目一致，否则旧历史不进入暖启动。</div></div>
+          <div class="fl-row"><div class="fl-name">out_of_current_space</div><div class="fl-desc">超出当前变量空间的旧点被拒绝，并在 audit 里统计。</div></div>
+        </div>
+      </div>
+
+      <div class="sub">
+        <h3>5.4 应用模式与后端限制 <span class="anch">仅 OpenBox</span></h3>
+        <p class="sub-p">实际应用只支持 <strong>OpenBox 后端</strong>。有约束的 IC 优化（常见）走 <code>initial_configurations_from_history</code>——把可用历史转换为初始候选配置；无约束单目标才可能用 OpenBox 原生 <code>transfer_learning_history</code>。<strong>native TuRBO 不消费历史</strong>；若需让历史影响下一轮搜索，应使用 OpenBox。</p>
+      </div>
+
+      <div class="sub">
+        <h3>5.5 审计产物 <span class="anch">验证历史是否生效</span></h3>
+        <p class="sub-p">运行后务必检查，确认历史确实被应用：</p>
+        <div class="mini-file"><pre><span class="c">reports/</span>
+  history_warm_start_audit.json
+  history_warm_start_audit.md
+  optimizer_run_report.json   <span class="c"># 内含 openbox.history_warm_start 段</span></pre></div>
+        <div class="note warn"><span class="n-tag">不要想当然</span>在说"历史已应用"之前，必须检查上述 audit——<code>accepted_observation_count</code>、<code>applied_observation_count</code>、<code>application_mode</code> 才是事实依据。</div>
+      </div></section>
+    <section class="chapter" id="ch6">      <div class="ch-num">第 6 章</div>
+      <h2>部署参考</h2>
+      <p class="ch-lede">两种部署模式共享同一套需求文件与优化流程，区别仅在于工具与仿真端的位置。本章给出 local/SSH 的部署细节、Cadence 环境查找顺序、license probe 与远程缓存。</p>
+
+      <div class="sub">
+        <h3>6.1 两种模式 <span class="anch">控制端与仿真端</span></h3>
+        <div class="ov-wrap">
+          <table class="ov-table">
+            <thead><tr><th></th><th>local</th><th>SSH</th></tr></thead>
+            <tbody>
+              <tr><td><b style="color:var(--bone)">工具位置</b></td><td>Linux EDA 服务器（与 Spectre 同机）</td><td>个人 Win / macOS 控制端</td></tr>
+              <tr><td><b style="color:var(--bone)">项目文件夹</b></td><td colspan="2">始终在 Linux 服务器上</td></tr>
+              <tr><td><b style="color:var(--bone)">控制端是否持有项目本体</b></td><td class="no">不适用（同机）</td><td class="no">否——经 SSH 读写远端</td></tr>
+              <tr><td><b style="color:var(--bone)">PROJECT_DIR</b></td><td>本地 Linux 路径</td><td>远端 Linux 绝对路径</td></tr>
+              <tr><td><b style="color:var(--bone)">启动命令</b></td><td><code>ic-opt /linux/path --real</code></td><td><code>ic-opt --ssh-profile X /remote/path --real</code></td></tr>
+              <tr><td><b style="color:var(--bone)">选择依据</b></td><td>可在 EDA 服务器直接部署工具</td><td>服务器不便部署（权限/Python 环境/多服务器差异）</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="note tip"><span class="n-tag">SSH 设计动机</span>公用 Linux EDA 服务器通常不便于部署 Python 工具链（权限受限、环境不匹配、多服务器差异）；个人 Win/macOS 环境稳定统一。控制端与仿真端解耦后，工具运行于设计者可控环境，仅仿真负载经 SSH 卸载至 EDA 服务器。</div>
+      </div>
+
+      <div class="sub">
+        <h3>6.2 SSH profile <span class="anch">OpenSSH 配置</span></h3>
+        <p class="sub-p"><code>--ssh-profile</code> 指向控制端 <code>~/.ssh/config</code> 里定义的 OpenSSH profile。使用前先确认 SSH 可用：<code>ssh &lt;profile&gt; 'hostname'</code>。远程 <code>PROJECT_DIR</code> 是远端 Linux 上的绝对路径，须含 <code>opt_requirement.md</code> 与引用的 Maestro point。</p>
+        <div class="mini-file"><pre><span class="c"># ~/.ssh/config 示例</span>
+<span class="k">Host</span> eda-lab
+  <span class="k">HostName</span> eda-server.example.com
+  <span class="k">User</span> username
+  <span class="k">IdentityFile</span> ~/.ssh/id_ed25519</pre></div>
+      </div>
+
+      <div class="sub">
+        <h3>6.3 Cadence 环境 <span class="anch">cshrc 查找顺序</span></h3>
+        <p class="sub-p">需提供一个能在 <code>csh</code>/<code>tcsh</code> 中暴露 <code>spectre</code>、<code>ocean</code> 与 license 工具的 Cadence setup。按以下顺序查找：</p>
+        <div class="mini-file"><pre><span class="k">--cadence-cshrc</span> PATH                <span class="c"># 命令行显式指定</span>
+PROJECT_DIR/cadence_env.csh          <span class="c"># 项目内</span>
+IC_OPT_CADENCE_CSHRC                 <span class="c"># 环境变量</span>
+~/.ic-opt/cadence_env.csh            <span class="c"># 用户级</span></pre></div>
+        <div class="note warn"><span class="n-tag">注意</span>不要用 <code>.bashrc</code> 或 <code>.zshrc</code> 作为 Cadence csh 脚本。SSH 模式下，该路径按<strong>远端 Linux 服务器</strong>解释。</div>
+      </div>
+
+      <div class="sub">
+        <h3>6.4 License Probe <span class="anch">doctor 时的真实探测</span></h3>
+        <p class="sub-p">当 <code>require_license_check: true</code> 时，doctor 运行真实 Spectre / license probe，结果写入 <code>reports/license_probe_report.json</code>。探测失败常见原因见第 9 章。</p>
+      </div>
+
+      <div class="sub">
+        <h3>6.5 远程缓存 <span class="anch">~/.ic-opt</span></h3>
+        <p class="sub-p">SSH 模式下，系统读取远端需求后，把 exported netlist 下载到控制端 <code>~/.ic-opt/remote_runs</code> 下的缓存；每个真实仿真 child 上传远端执行、结果下载回控制端，并尽量把报告同步回远端项目目录。<code>~/.ic-opt/cadence_env.csh</code> 也是 cshrc 查找的末级位置。</p>
+      </div>
+
+      <div class="sub">
+        <h3>6.6 dry-orchestration 门 <span class="anch">仅 local optimize 首跑</span></h3>
+        <p class="sub-p"><code>ic-opt PROJECT --real --dry-orchestration</code> 跑完真实优化器启动前的离线编排门、在 backend 开始执行 Spectre 前停住。<strong>当前 release 仅支持 local optimize 首跑</strong>——不支持 SSH、不支持 fix_run、不是续跑路径。</p>
+      </div></section>
+    <section class="chapter" id="ch7">      <div class="ch-num">第 7 章</div>
+      <h2>报告产物参考</h2>
+      <p class="ch-lede">报告把搜索过程沉淀的电路经验结构化还给设计者，同时作为下一轮迭代的依据。本章列出全部产物，说明各自用途与如何阅读。</p>
+
+      <div class="sub">
+        <h3>7.1 optimize 产物 <span class="anch">reports/ 与 runs/</span></h3>
+        <div class="ov-wrap">
+          <table class="ov-table">
+            <thead><tr><th>产物</th><th>用途</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tname">ic_opt_doctor_report.json</span></td><td>体检结果：需求校验、Maestro point、工具链</td></tr>
+              <tr><td><span class="tname">license_probe_report.json</span></td><td>Spectre / license 探测结果</td></tr>
+              <tr><td><span class="tname">optimizer_run_report.json</span></td><td>运行总报告：含 best_candidate、evaluation_count、history warm-start 段等</td></tr>
+              <tr><td><span class="tname">optimizer_decision_report.md</span></td><td>决策与推荐依据（Markdown，便于人读）</td></tr>
+              <tr><td><span class="tname">optimizer_insight_report.html</span></td><td><b>首选阅读</b>：含可视化图表的 HTML 报告</td></tr>
+              <tr><td><span class="tname">optimizer_insight_report.json</span></td><td>结构化洞察（供工程分析与智能体消费）</td></tr>
+              <tr><td><span class="tname">optimizer_insight_report.md</span></td><td>Markdown 版洞察报告</td></tr>
+              <tr><td><span class="tname">history_warm_start_audit.json/md</span></td><td>历史暖启动审计（仅启用时）</td></tr>
+              <tr><td><span class="tname">optimizer_evaluations.jsonl</span></td><td>逐轮求值记录（OpenBox）</td></tr>
+              <tr><td><span class="tname">native_turbo_optimizer_evaluations.jsonl</span></td><td>逐轮求值记录（native TuRBO）</td></tr>
+              <tr><td><span class="tname">ledger/experiment_ledger.jsonl</span></td><td>实验账本：逐候选记录</td></tr>
+              <tr><td><span class="tname">runs/**/result_manifest.json</span></td><td>每次仿真的结果清单</td></tr>
+              <tr><td><span class="tname">runs/**/metric_result_manifest.json</span></td><td>每次仿真的指标结果清单</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="sub">
+        <h3>7.2 fix_run 产物 <span class="anch">表征证据</span></h3>
+        <div class="mini-file"><pre><span class="c">reports/fix_run_report.json</span>
+<span class="c">runs/real/real_001/testbenches/&lt;tb&gt;/corners/&lt;corner&gt;/</span>
+  result_manifest.json
+  metrics/metric_result_manifest.json
+  metrics/waveform_export_manifest.json
+  metrics/waveforms/&lt;name&gt;.csv</pre></div>
+        <div class="note warn"><span class="n-tag">红线</span>fix_run <strong>不生成</strong> optimizer state、<strong>不生成</strong> decision report——出现即说明模式未识别。</div>
+      </div>
+
+      <div class="sub">
+        <h3>7.3 HTML 报告怎么读 <span class="anch">四项重点</span></h3>
+        <p class="sub-p"><strong>优先打开 <code>optimizer_insight_report.html</code></strong> 快速定位；需要精确工程判断时再看 JSON 与逐轮记录。</p>
+        <div class="fields">
+          <div class="fl-row"><div class="fl-name">最佳可行候选</div><div class="fl-desc">满足全部约束、目标最优的点及全部 IC 指标；附近次优点构成最优区域。</div></div>
+          <div class="fl-row"><div class="fl-name">收敛曲线</div><div class="fl-desc">目标随求值次数变化。末端仍下降 → 下一轮可加预算。</div></div>
+          <div class="fl-row"><div class="fl-name">参数—目标散点</div><div class="fl-desc">每个变量与目标的关系，识别显著变量与可忽略变量——手动扫参才能积累的经验。</div></div>
+          <div class="fl-row"><div class="fl-name">范围收窄建议</div><div class="fl-desc">基于本轮观测建议下一轮变量范围收窄（advisory only，需人工确认）。</div></div>
+          <div class="fl-row"><div class="fl-name">帕累托折中</div><div class="fl-desc">多指标性能空间的前沿，揭示增益/带宽/噪声等的内在权衡。</div></div>
+        </div>
+      </div>
+
+      <div class="sub">
+        <h3>7.4 advanced 报告项 <span class="anch">需装 advanced 依赖</span></h3>
+        <p class="sub-p">参数重要性图、OpenBox 高级代理可视化、SHAP/lightgbm 分析需要 <code>requirements-advanced.txt</code>。未安装时这些项标记 <code>not_available</code>，基础优化与基础报告不受影响。native TuRBO 后端下，OpenBox 专属项（历史暖启动应用、高级代理可视化、参数重要性）可能缺失或标记 <code>not_available</code>。</p>
+      </div>
+
+      <div class="sub">
+        <h3>7.5 验收红线 <span class="anch">不要只看退出码</span></h3>
+        <p class="sub-p">命令退出码不等于验收通过。必须检查 <code>reports/</code> 与 <code>runs/</code> 下产物。报告里推荐点是 best observed feasible candidate，<strong>不是全局最优证明</strong>。</p>
+      </div></section>
+    <section class="chapter" id="ch8">      <div class="ch-num">第 8 章</div>
+      <h2>迭代工作流</h2>
+      <p class="ch-lede">电路优化通常不止一轮。读报告 → 据报告调整需求 → 再跑，是核心闭环。本章区分两种迭代路径：改需求的"新一轮"与不改需求的"续跑"。</p>
+
+      <div class="sub">
+        <h3>8.1 两种迭代路径 <span class="anch">新一轮 vs 续跑</span></h3>
+        <div class="ov-wrap">
+          <table class="ov-table">
+            <thead><tr><th></th><th>新一轮（改需求）</th><th>续跑（--continue）</th></tr></thead>
+            <tbody>
+              <tr><td><b style="color:var(--bone)">适用</b></td><td>据报告改变量范围/约束/目标</td><td>当前需求不变，仅加预算</td></tr>
+              <tr><td><b style="color:var(--bone)">需求文件</b></td><td>修改后新建项目（可衔接 History Warm Start）</td><td><b>不重读</b>已改动需求</td></tr>
+              <tr><td><b style="color:var(--bone)">命令</b></td><td><code>ic-opt NEW_PROJECT --real</code></td><td><code>ic-opt PROJECT --real --continue N</code></td></tr>
+              <tr><td><b style="color:var(--bone)">历史衔接</b></td><td>用 History Warm Start 复用上一轮</td><td>直接延续同一优化器历史</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="sub">
+        <h3>8.2 读报告 → 决定改什么 <span class="anch">迭代依据</span></h3>
+        <p class="sub-p">报告是迭代的决策依据。常见判断：</p>
+        <div class="fields">
+          <div class="fl-row"><div class="fl-name">收敛曲线末端仍下降</div><div class="fl-desc">优化未充分收敛 → 续跑加预算（<code>--continue N</code>）。</div></div>
+          <div class="fl-row"><div class="fl-name">某变量影响微弱</div><div class="fl-desc">参数—目标散点显示相关性弱 → 下一轮可固定该变量，缩小搜索维度。</div></div>
+          <div class="fl-row"><div class="fl-name">范围建议收窄</div><div class="fl-desc">范围收窄建议给出更聚焦的区域 → 确认后写入新一轮需求的变量边界。</div></div>
+          <div class="fl-row"><div class="fl-name">帕累托前沿揭示权衡</div><div class="fl-desc">判断当前目标是否需要调整（如放松某约束换取另一指标）。</div></div>
+          <div class="fl-row"><div class="fl-name">约束阻塞</div><div class="fl-desc">某约束持续阻塞可行域 → 重新评估该约束是否合理，或调整相关变量范围。</div></div>
+        </div>
+      </div>
+
+      <div class="sub">
+        <h3>8.3 Space Compression Advisory <span class="anch">建议而非自动</span></h3>
+        <p class="sub-p">范围收窄建议基于 OpenBox Compressor 干跑（<code>advisory_only</code>），<strong>不会自动应用到优化器执行</strong>。用户确认后，把建议范围手动写入新的 <code>opt_requirement.md</code> 再启动下一轮。</p>
+      </div>
+
+      <div class="sub">
+        <h3>8.4 History Warm Start 衔接 <span class="anch">跨轮复用</span></h3>
+        <p class="sub-p">新一轮若想从上一轮经验出发而非从零采样，在新项目需求里加 <code>History Warm Start</code> 段，指向上一轮同电路项目（详见第 5 章）。新旧变量名必须一致，旧 raw metrics 按当前需求重算。</p>
+      </div>
+
+      <div class="sub">
+        <h3>8.5 与智能体协作迭代 <span class="anch">agent 的工作依据</span></h3>
+        <p class="sub-p">结构化的 JSON 报告（<code>optimizer_insight_report.json</code>、<code>optimizer_run_report.json</code>）可被智能体消费。设计者可把"读报告 → 提出下一轮改动 → 改需求 → 再跑"交给智能体执行（配套 <code>skills/ic-opt/SKILL.md</code>）。智能体必须调用同一 CLI、检查产物后再汇报——<strong>不得把对话文本当作成功的证据</strong>。</p>
+      </div></section>
+
+    <!-- ===== CH9 占位（第一批填充） ===== -->
+    <section class="chapter" id="ch9">      <div class="ch-num">第 9 章</div>
+      <h2>故障排除</h2>
+      <p class="ch-lede">多数问题可由 <code>ic-opt PROJECT --doctor</code> 提前暴露。真实运行的验收<strong>不要只看退出码</strong>——必须检查 <code>reports/</code> 与 <code>runs/</code> 下的产物。</p>
+
+      <div class="sub">
+        <h3>9.1 总则 <span class="anch">先体检，看产物</span></h3>
+        <p class="sub-p">真实 workflow 验收至少检查：</p>
+        <div class="mini-file"><pre><span class="c">reports/</span>
+  ic_opt_doctor_report.json      <span class="c"># 体检</span>
+  license_probe_report.json      <span class="c"># license 探测</span>
+  optimizer_run_report.json      <span class="c"># optimize 运行</span>
+  optimizer_decision_report.md   <span class="c"># 决策依据</span>
+  fix_run_report.json            <span class="c"># fix_run 运行（fix_run 模式）</span>
+<span class="c">runs/**/</span>
+  result_manifest.json · metric_result_manifest.json · waveform_export_manifest.json</pre></div>
+        <div class="note tip"><span class="n-tag">fix_run 验收</span>成功时 <code>fix_run_report.json</code> 应显示 <code>workflow_mode: fix_run</code>；每个成功 child 应有 waveform export manifest 与 CSV。<strong>fix_run 不应生成 optimizer state 或 decision report</strong>——若出现，说明模式未被正确识别。</div>
+      </div>
+
+      <div class="sub">
+        <h3>9.2 常见问题</h3>
+
+        <div class="sec-block">
+          <div class="sb-head"><span class="sb-name">找不到 opt_requirement.md</span></div>
+          <p class="sb-use">检查传入的 <code>PROJECT_DIR</code>。<code>opt_requirement.md</code> 必须在项目根目录。</p>
+        </div>
+
+        <div class="sec-block">
+          <div class="sb-head"><span class="sb-name">maestro_point_root/netlist/input.scs is missing</span></div>
+          <p class="sb-use"><code>maestro_point_root</code> 必须指向 Maestro/ADE 的<strong>结果点目录</strong>，不是 <code>input.scs</code> 文件，也不是 <code>psf/</code> 目录。期望：<code>&lt;root&gt;/netlist/input.scs</code>。</p>
+          <div class="note warn"><span class="n-tag">修正</span>若填到了 <code>.../netlist/input.scs</code>，去掉末尾 <code>/netlist/input.scs</code>；若填到了 <code>psf/</code>，回到同一 run 下的 testbench 结果点目录。</div>
+        </div>
+
+        <div class="sec-block">
+          <div class="sb-head"><span class="sb-name">找不到 Cadence 环境</span></div>
+          <p class="sb-use">按以下顺序提供 Cadence csh setup（脚本需能在 <code>csh</code>/<code>tcsh</code> 中暴露 <code>spectre</code>、<code>ocean</code> 与 license 工具）：</p>
+          <div class="mini-file"><pre><span class="k">--cadence-cshrc</span> PATH
+PROJECT_DIR/cadence_env.csh
+IC_OPT_CADENCE_CSHRC
+~/.ic-opt/cadence_env.csh</pre></div>
+          <div class="note warn"><span class="n-tag">注意</span>不要把 <code>.bashrc</code> 或 <code>.zshrc</code> 当作 Cadence csh 脚本。SSH 模式下，该路径按<strong>远端 Linux 服务器</strong>解释。</div>
+        </div>
+
+        <div class="sec-block">
+          <div class="sb-head"><span class="sb-name">License Probe 失败</span></div>
+          <p class="sb-use">当 <code>require_license_check: true</code> 时，doctor 运行真实 probe。查看 <code>reports/license_probe_report.json</code>。常见原因：Cadence setup 不适合 csh/tcsh；<code>spectre</code> 不在 PATH；<code>lmstat</code> 不可用；license server 不可达。</p>
+        </div>
+
+        <div class="sec-block">
+          <div class="sb-head"><span class="sb-name">OCEAN metric / waveform 失败</span></div>
+          <p class="sb-use">查看 child artifact：<code>runs/**/metric_result_manifest.json</code>、<code>runs/**/waveform_export_manifest.json</code>、<code>runs/**/metrics/ocean.log</code>。</p>
+          <div class="note warn"><span class="n-tag">关键</span><code>ocean_expression</code> 原样复制进 OCEAN replay 脚本——<strong>不要把 ADE/Maestro 已验证的公式改写成另一种方言</strong>。正确的 pnoise 波形表达式：<code>getData("NF" ?result "pnoise")</code>。优化指标需标量；完整波形 CSV 走 fix_run 的 <code>Waveform Exports</code>。</div>
+        </div>
+
+        <div class="sec-block">
+          <div class="sb-head"><span class="sb-name">并行数与线程数语义混淆</span></div>
+          <p class="sb-use">三者在 optimize 与 fix_run 下语义不同，且均来自需求文件：</p>
+          <div class="fields">
+            <div class="fl-row"><div class="fl-name">parallel_jobs</div><div class="fl-desc"><b>optimize</b>：候选级 Spectre 进程并发；<b>fix_run</b>：同一 fixed point 内 testbench/corner child 并发。</div></div>
+            <div class="fl-row"><div class="fl-name">threads_per_run</div><div class="fl-desc">单次 Spectre 仿真的 <code>+mt</code> 线程数。</div></div>
+            <div class="fl-row"><div class="fl-name">optimizer_cpu_threads</div><div class="fl-desc">仅限制 Python 优化器侧 CPU 线程，与 Spectre <code>+mt</code> 无关。</div></div>
+          </div>
+        </div>
+
+        <div class="sec-block">
+          <div class="sb-head"><span class="sb-name">多工艺角结果看起来不一致</span></div>
+          <p class="sb-use">查看 parent aggregate manifest 与 <code>reports/optimizer_decision_report.md</code>。多角候选会先聚合所有 child 结果，再把<strong>一条</strong>观测交给优化器（<code>objective_policy: worst_case</code>、<code>constraint_policy: all_corners</code>）。</p>
+        </div>
+
+        <div class="sec-block">
+          <div class="sb-head"><span class="sb-name">advanced 依赖（pyrfr）编译失败</span></div>
+          <p class="sb-use">安装 <code>requirements-advanced.txt</code> 时 <code>pyrfr</code> 报 <code>fatal error: Python.h: No such file or directory</code>，说明缺 Python 开发头文件。</p>
+          <div class="note warn"><span class="n-tag">解决</span>RHEL 系装 <code>python3.11-devel</code>，Debian 系装 <code>python3.11-dev</code>（或 <code>python3-dev</code>）后重装。若环境仍不允许，可跳过 advanced——基础优化与基础报告不受影响，仅参数重要性、高级代理可视化等报告项标记 <code>not_available</code>。</div>
+        </div>
+
+        <div class="sec-block">
+          <div class="sb-head"><span class="sb-name">SSH 连接问题</span></div>
+          <p class="sb-use">远程模式前提是 SSH 本身可用。先用 <code>ssh &lt;profile&gt; 'hostname'</code> 确认能连到远端 Linux EDA 服务器。常见：profile 未在 <code>~/.ssh/config</code> 定义、密钥未授权、远端路径不是绝对路径。控制端不持有项目本体——项目始终在远端 Linux 上。</p>
+        </div>
+      </div></section>
+
+    <!-- ===== CH10 占位 ===== -->
+    <section class="chapter" id="ch10">      <div class="ch-num">第 10 章</div>
+      <h2>附录</h2>
+      <p class="ch-lede">术语表与字段速查表，便于快速查阅。</p>
+
+      <div class="sub">
+        <h3>10.1 术语表 <span class="anch">glossary</span></h3>
+        <div class="ov-wrap">
+          <table class="ov-table">
+            <thead><tr><th>术语</th><th>含义</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tname">opt_requirement.md</span></td><td>需求文件，首次真实运行的合同，承载机器关键值</td></tr>
+              <tr><td><span class="tname">maestro_point_root</span></td><td>Maestro/ADE 跑通的结果点目录（含 <code>netlist/input.scs</code>），不是 <code>input.scs</code> 也不是 <code>psf/</code></td></tr>
+              <tr><td><span class="tname">ocean_expression</span></td><td>与 ADE 计算器一致的 OCEAN 表达式，原样复制进 replay 脚本</td></tr>
+              <tr><td><span class="tname">可行 / feasible</span></td><td>满足全部约束的候选</td></tr>
+              <tr><td><span class="tname">best observed feasible candidate</span></td><td>已观测的最佳可行点，非全局最优证明</td></tr>
+              <tr><td><span class="tname">observation</span></td><td>一条候选→仿真→指标→聚合后的记录，送入优化器</td></tr>
+              <tr><td><span class="tname">parent aggregate</span></td><td>一个候选在所有 child 上的聚合结果</td></tr>
+              <tr><td><span class="tname">child</span></td><td>单次 testbench/corner 仿真</td></tr>
+              <tr><td><span class="tname">worst_case / all_corners</span></td><td>多角聚合策略：目标取最差值 / 约束需全部角满足</td></tr>
+              <tr><td><span class="tname">surrogate</span></td><td>代理模型（GP / PRF），拟合观测后建议下一批候选</td></tr>
+              <tr><td><span class="tname">EIC</span></td><td>采集函数（Expected Improvement with Constraints）</td></tr>
+              <tr><td><span class="tname">advisory only</span></td><td>仅作建议，不自动应用（如范围收窄建议）</td></tr>
+              <tr><td><span class="tname">not_available</span></td><td>报告项不可用标记（如未装 advanced、TuRBO 下 OpenBox 专属项）</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="sub">
+        <h3>10.2 Spectre 资源字段速查 <span class="anch">threads vs jobs</span></h3>
+        <div class="ov-wrap">
+          <table class="ov-table">
+            <thead><tr><th>字段</th><th>optimize</th><th>fix_run</th></tr></thead>
+            <tbody>
+              <tr><td><span class="tname">parallel_jobs</span></td><td>候选级 Spectre 进程并发</td><td>同一 fixed point 内 child 并发</td></tr>
+              <tr><td><span class="tname">threads_per_run</span></td><td colspan="2">单次 Spectre 的 <code>+mt</code> 线程数</td></tr>
+              <tr><td><span class="tname">optimizer_cpu_threads</span></td><td colspan="2">仅限 Python 优化器侧 CPU 线程，与 <code>+mt</code> 无关</td></tr>
+              <tr><td><span class="tname">preset</span></td><td colspan="2">精度档（<code>ax</code> 日常推荐）</td></tr>
+              <tr><td><span class="tname">output_format</span></td><td colspan="2"><code>psfxl</code>（OCEAN 提取要求）</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="sub">
+        <h3>10.3 命令速查 <span class="anch">ic-opt</span></h3>
+        <div class="mini-file"><pre><span class="c"># 体检</span>
+ic-opt PROJECT --doctor
+<span class="c"># 首跑优化</span>
+ic-opt PROJECT --real
+<span class="c"># 续跑（加预算，不重读需求）</span>
+ic-opt PROJECT --real --continue N
+<span class="c"># 远程</span>
+ic-opt --ssh-profile eda-lab /remote/PROJECT --real
+<span class="c"># 离线编排门（仅 local optimize 首跑）</span>
+ic-opt PROJECT --real --dry-orchestration</pre></div>
+      </div></section>
+
+    <footer class="pg">IC Auto Opt Workflow · User Guide · <a href="introduction.html">系统介绍</a> · <a href="quickstart.html">快速上手</a></footer>
+  </main>
+</div>
+</body>
+</html>

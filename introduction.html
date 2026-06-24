@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IC Auto Opt Workflow · 系统概览</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B1115; --panel:#121A1F; --panel-2:#17222A;
+    --ch1:#F5A524; --ch2:#46B9B0;
+    --ch1-dim:rgba(245,165,36,.14); --ch2-dim:rgba(70,185,176,.14);
+    --bone:#E7E3D8; --mute:#7C8A92; --grid:#1A272E; --rule:#243239;
+    --bad:#E06A5A; --good:#7FB069;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--ink);color:var(--bone);font-family:'IBM Plex Sans',system-ui,sans-serif;font-weight:300;line-height:1.7;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  body::before{content:"";position:fixed;inset:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:48px 48px;opacity:.3;pointer-events:none;z-index:0;mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 30%,transparent 90%)}
+  main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 28px}
+  h1,h2,h3,.display{font-family:'Space Grotesk',system-ui,sans-serif;font-weight:600;letter-spacing:-.01em}
+  .mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+  code{font-family:'IBM Plex Mono',monospace;font-size:.85em;background:var(--panel-2);padding:.1em .4em;border-radius:3px;color:var(--ch1);border:1px solid var(--rule)}
+  a{color:var(--ch2);text-decoration:none;border-bottom:1px solid transparent;transition:border-color .2s}
+  a:hover{border-bottom-color:var(--ch2)}
+
+  /* hero */
+  .hero{padding:96px 0 64px;border-bottom:1px solid var(--rule)}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:.78rem;letter-spacing:.22em;text-transform:uppercase;color:var(--ch1);margin:0 0 24px;display:flex;align-items:center;gap:12px}
+  .eyebrow::before{content:"";width:34px;height:1px;background:var(--ch1)}
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+  .hero h1{font-size:clamp(2.1rem,4.6vw,3.5rem);line-height:1.08;margin:0 0 24px;font-weight:700}
+  .hero h1 .accent{color:var(--ch1)}
+  .hero h1 .thin{font-weight:300;color:var(--mute)}
+  .hero .lede{font-size:1.08rem;color:#C7C3B8;max-width:40ch;margin:0 0 22px;line-height:1.75}
+  .hero .lede strong{color:var(--bone);font-weight:500}
+  .hero .meta-row{display:flex;gap:20px;flex-wrap:wrap;margin-top:26px;font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--mute)}
+  .hero .meta-row span{display:inline-flex;align-items:center;gap:8px}
+  .hero .meta-row .dot{width:7px;height:7px;border-radius:50%;background:var(--ch2);box-shadow:0 0 8px var(--ch2)}
+  .hero .meta-row .dot.amber{background:var(--ch1);box-shadow:0 0 8px var(--ch1)}
+
+  /* system diagram (hero signature) */
+  .scope{background:linear-gradient(180deg,#0E161B,#0A1014);border:1px solid var(--rule);border-radius:8px;padding:18px;box-shadow:0 18px 60px rgba(0,0,0,.5)}
+  .scope-head{display:flex;justify-content:space-between;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--mute);letter-spacing:.1em;margin-bottom:12px}
+  .scope svg{width:100%;height:auto;display:block}
+
+  /* design-space figure (§1) */
+  @keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+  .best-dot{animation:pulse 2.6s ease-in-out infinite}
+  .search-path{stroke-dasharray:600;stroke-dashoffset:600;animation:draw 3.4s cubic-bezier(.6,.05,.3,1) .4s forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+  .fig-cap{font-family:'IBM Plex Mono',monospace;font-size:.74rem;color:var(--mute);margin-top:10px;text-align:center;line-height:1.6}
+
+  /* section frame */
+  section{padding:80px 0;border-bottom:1px solid var(--rule)}
+  .sec-head{display:flex;align-items:baseline;gap:18px;margin-bottom:14px;flex-wrap:wrap}
+  .sec-num{font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--ch2);letter-spacing:.1em;white-space:nowrap}
+  .sec-head h2{font-size:clamp(1.6rem,3.2vw,2.3rem);margin:0}
+  .sec-sub{color:var(--mute);max-width:66ch;margin:0 0 36px;font-size:1.02rem;line-height:1.75}
+
+  /* challenge cards (§1) */
+  .fig-block{margin-bottom:40px}
+  .challenges{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .ch{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:26px 24px}
+  .ch .cn{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--ch1);letter-spacing:.1em;margin-bottom:12px}
+  .ch h3{font-size:1.08rem;margin:0 0 12px}
+  .ch p{font-size:.9rem;color:#B5B1A6;margin:0 0 14px;line-height:1.65}
+  .ch .cstat{font-family:'IBM Plex Mono',monospace;font-size:1.45rem;color:var(--ch1);font-weight:600;line-height:1}
+  .ch .cstat-l{font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--mute);letter-spacing:.03em;margin-top:5px;line-height:1.5}
+
+  /* background note (§2) */
+  .note{background:var(--panel);border:1px solid var(--rule);border-left:3px solid var(--ch2);border-radius:0 8px 8px 0;padding:24px 28px;margin-bottom:34px;font-size:.98rem;color:#C7C3B8;line-height:1.75}
+  .note .nt{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--ch2);letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+  .note strong{color:var(--bone);font-weight:500}
+
+  /* limitation list (§2) */
+  .lims{display:flex;flex-direction:column;gap:14px}
+  .lim{display:grid;grid-template-columns:34px 1fr;gap:18px;align-items:start;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:22px 26px}
+  .lim .li-n{width:30px;height:30px;border-radius:50%;background:rgba(224,106,90,.1);border:1px solid var(--bad);display:flex;align-items:center;justify-content:center;color:var(--bad);font-family:'IBM Plex Mono',monospace;font-size:.88rem;font-weight:600}
+  .lim h4{margin:0 0 7px;font-size:1rem;font-family:'Space Grotesk',sans-serif}
+  .lim p{margin:0;font-size:.9rem;color:#ACAAA0;line-height:1.7}
+
+  /* principle (§3) */
+  .principle{background:linear-gradient(135deg,var(--ch1-dim),rgba(70,185,176,.05));border:1px solid var(--ch1);border-radius:10px;padding:38px 36px;text-align:center;margin-bottom:42px}
+  .principle .pl-tag{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--ch1);letter-spacing:.16em;text-transform:uppercase;margin-bottom:16px}
+  .principle .pl-text{font-family:'Space Grotesk',sans-serif;font-size:clamp(1.2rem,2.4vw,1.6rem);font-weight:500;line-height:1.5;margin:0;color:var(--bone)}
+  .principle .pl-text em{font-style:normal;color:var(--ch1)}
+
+  /* requirement sample (§3) */
+  .req-wrap{display:grid;grid-template-columns:.9fr 1.1fr;gap:28px;align-items:center;margin-bottom:8px}
+  .req-note h3{font-size:1.15rem;margin:0 0 14px}
+  .req-note p{font-size:.94rem;color:#B5B1A6;margin:0 0 12px;line-height:1.7}
+  .req-note ul{list-style:none;padding:0;margin:0}
+  .req-note li{padding:6px 0 6px 22px;position:relative;font-size:.9rem;color:#C7C3B8}
+  .req-note li::before{content:"›";position:absolute;left:0;color:var(--ch1);font-family:'IBM Plex Mono',monospace}
+  .req-card{background:#090E12;border:1px solid var(--rule);border-radius:8px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+  .req-card .rc-tab{background:var(--panel-2);padding:10px 16px;border-bottom:1px solid var(--rule);font-family:'IBM Plex Mono',monospace;font-size:.76rem;color:var(--mute);display:flex;align-items:center;gap:8px}
+  .req-card .rc-tab::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ch1);box-shadow:0 0 6px var(--ch1)}
+  .req-card pre{margin:0;padding:18px 20px;font-family:'IBM Plex Mono',monospace;font-size:.78rem;line-height:1.8;color:#C7C3B8;overflow-x:auto;white-space:pre}
+  .req-card pre .k{color:var(--ch1)}
+  .req-card pre .c{color:var(--mute);font-style:italic}
+  .req-card pre .v{color:var(--ch2)}
+
+  /* pipeline (§3) */
+  .flow{display:flex;flex-wrap:wrap;gap:0;margin-top:42px}
+  .step{flex:1;min-width:140px;background:var(--panel);border:1px solid var(--rule);border-radius:7px;padding:16px 14px;position:relative;margin:0 12px 14px 0;transition:border-color .25s}
+  .step:hover{border-color:var(--ch1)}
+  .step .s-num{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--mute);letter-spacing:.1em}
+  .step .s-name{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:.94rem;margin:6px 0 7px}
+  .step .s-desc{font-size:.8rem;color:#ACAAA0;line-height:1.55}
+  .step:not(:last-child)::after{content:"→";position:absolute;right:-17px;top:50%;transform:translateY(-50%);color:var(--rule);font-weight:600}
+  .loop-note{margin-top:8px;padding:14px 18px;border:1px dashed var(--ch1);border-radius:7px;background:var(--ch1-dim);font-size:.88rem;color:#D8D3C7;line-height:1.7}
+  .loop-note .lp{color:var(--ch1);font-weight:600;font-family:'IBM Plex Mono',monospace}
+
+  /* optimizer inner loop (§3 subsection) */
+  .subsect{margin-top:56px;padding-top:42px;border-top:1px solid var(--rule)}
+  .sub-eyebrow{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--ch2);letter-spacing:.12em;text-transform:uppercase;margin-bottom:10px}
+  .sub-h{font-size:clamp(1.4rem,2.8vw,1.9rem);margin:0 0 14px}
+  .sub-p{color:var(--mute);max-width:66ch;margin:0 0 32px;font-size:1rem;line-height:1.75}
+  .loop-wrap{display:flex;flex-direction:column;gap:18px}
+  .loop-phase{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:26px 28px}
+  .phase-tag{font-family:'IBM Plex Mono',monospace;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ch1);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+  .phase-tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ch1);box-shadow:0 0 8px var(--ch1)}
+  .phase-main .phase-tag{color:var(--ch2)}
+  .phase-main .phase-tag::before{background:var(--ch2);box-shadow:0 0 8px var(--ch2)}
+  .phase-explain{font-size:.95rem;color:#C7C3B8;max-width:72ch;margin:0 0 16px;line-height:1.75}
+  .init-sources{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+  .init-src{padding:18px 20px;border:1px solid var(--rule);border-radius:7px;background:var(--panel-2)}
+  .init-src.warm{border-style:dashed;border-color:var(--ch1);background:rgba(245,165,36,.05)}
+  .is-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:13px;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:.98rem;color:var(--bone)}
+  .is-opt{font-family:'IBM Plex Mono',monospace;font-size:.64rem;padding:3px 9px;border-radius:20px;border:1px solid var(--ch1);color:var(--ch1);letter-spacing:.06em;font-weight:500}
+  .is-backend{font-family:'IBM Plex Mono',monospace;font-size:.64rem;color:var(--ch2);border:1px solid var(--ch2);padding:3px 9px;border-radius:20px;font-weight:500}
+  .is-chain{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .is-chain+.is-chain{margin-top:8px}
+  .is-pill{font-family:'IBM Plex Mono',monospace;font-size:.74rem;padding:6px 11px;background:var(--panel);border:1px solid var(--rule);border-radius:5px;color:#C7C3B8}
+  .init-src.warm .is-pill{border-color:rgba(245,165,36,.3)}
+  .is-arr{color:var(--ch1);font-family:'IBM Plex Mono',monospace;font-size:.9rem}
+  .is-foot{margin-top:12px;font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--mute);line-height:1.6}
+  .init-merge{margin-top:16px;text-align:center;padding:12px 16px;border:1px dashed var(--ch2);border-radius:7px;background:rgba(70,185,176,.06);font-family:'IBM Plex Mono',monospace;font-size:.8rem;color:#C7C3C8}
+  .init-merge b{color:var(--ch2)}
+  .memory-pool{padding:18px 26px;border:1px solid var(--ch1);border-radius:8px;background:linear-gradient(90deg,var(--ch1-dim),rgba(70,185,176,.08),var(--ch1-dim));font-family:'IBM Plex Mono',monospace;font-size:.84rem;text-align:center;color:var(--bone);position:relative}
+  .memory-pool::before{content:"◷";position:absolute;left:18px;top:50%;transform:translateY(-50%);color:var(--ch1);font-size:1.1rem;animation:spin 6s linear infinite}
+  @keyframes spin{to{transform:translateY(-50%) rotate(360deg)}}
+  .memory-pool .mp-label{color:var(--ch1);font-weight:600;letter-spacing:.04em}
+  .memory-pool .mp-sub{display:block;color:var(--mute);font-size:.74rem;margin-top:5px;letter-spacing:.02em;font-weight:300}
+  .cycle{display:flex;flex-wrap:wrap;gap:0;position:relative;margin-top:6px}
+  .cyc-node{flex:1;min-width:128px;background:var(--panel-2);border:1px solid var(--rule);border-radius:7px;padding:14px 12px;margin:0 12px 14px 0;position:relative;transition:border-color .25s,transform .25s}
+  .cyc-node:hover{border-color:var(--ch2);transform:translateY(-3px)}
+  .cyc-node .cn-num{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--ch2)}
+  .cyc-node .cn-name{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:.9rem;margin:5px 0 6px}
+  .cyc-node .cn-file{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--mute);word-break:break-word;line-height:1.4}
+  .cyc-node:not(:last-child)::after{content:"→";position:absolute;right:-15px;top:50%;transform:translateY(-50%);color:var(--rule);font-weight:600;font-size:1.05rem}
+  .feedback{margin-top:4px;position:relative;height:56px}
+  .feedback svg{position:absolute;inset:0;width:100%;height:100%}
+  .feedback .fb-label{position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--ch1);background:var(--ink);padding:4px 16px;border:1px solid var(--ch1);border-radius:20px;white-space:nowrap}
+  .stop-cond{margin-top:10px;padding:13px 18px;border-left:3px solid var(--bad);background:rgba(224,106,90,.07);border-radius:0 6px 6px 0;font-size:.84rem;color:#D8D3C7;font-family:'IBM Plex Mono',monospace;line-height:1.7}
+  .stop-cond b{color:var(--bad)}
+
+  /* consistency comparison (§4) */
+  .vs-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .vs-card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:26px 26px}
+  .vs-card.bad{border-color:rgba(224,106,90,.4)}
+  .vs-card.good{border-color:var(--ch1);background:linear-gradient(180deg,var(--panel),rgba(245,165,36,.04))}
+  .vs-card .vt{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+  .vs-card .vt .badge{font-family:'IBM Plex Mono',monospace;font-size:.66rem;padding:3px 9px;border-radius:20px;letter-spacing:.06em}
+  .vs-card.bad .badge{background:rgba(224,106,90,.12);color:var(--bad);border:1px solid var(--bad)}
+  .vs-card.good .badge{background:var(--ch1-dim);color:var(--ch1);border:1px solid var(--ch1)}
+  .vs-card h3{margin:0;font-size:1.05rem}
+  .vs-card p{margin:0 0 14px;font-size:.9rem;color:#ACAAA0;line-height:1.7}
+  .vs-flow{font-family:'IBM Plex Mono',monospace;font-size:.76rem;background:#090E12;border:1px solid var(--rule);border-radius:6px;padding:12px 14px;color:#9FB3BB;line-height:1.9}
+  .vs-flow .h{color:var(--bone)}
+  .vs-card.good .vs-flow .h{color:var(--ch1)}
+  .vs-card.bad .vs-flow .h{color:var(--bad)}
+
+  .agg-note{margin-top:18px;background:var(--panel-2);border:1px solid var(--rule);border-radius:7px;padding:16px 18px;font-size:.88rem;color:#ACAAA0;line-height:1.75}
+  .agg-note b{color:var(--ch2)}
+
+  /* report section (§5) */
+  .report-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:42px}
+  .report-card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:24px 24px;transition:border-color .25s}
+  .report-card:hover{border-color:var(--ch1)}
+  .report-card .rc-num{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--ch1);letter-spacing:.1em;margin-bottom:10px}
+  .report-card h3{font-size:1.05rem;margin:0 0 10px}
+  .report-card p{font-size:.88rem;color:#B5B1A6;margin:0;line-height:1.72}
+  .block-h{font-size:1.08rem;margin:0 0 16px;font-family:'Space Grotesk',sans-serif;font-weight:600}
+  .plot-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:42px}
+  .plot{background:var(--panel-2);border:1px solid var(--rule);border-radius:6px;padding:14px 10px;font-family:'IBM Plex Mono',monospace;font-size:.74rem;color:#C7C3B8;text-align:center;line-height:1.4}
+  .report-out{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .ro-block{background:var(--panel);border:1px solid var(--rule);border-left:3px solid var(--ch2);border-radius:0 8px 8px 0;padding:20px 22px}
+  .ro-block .ro-tag{font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--ch2);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
+  .ro-block p{margin:0;font-size:.9rem;color:#C7C3B8;line-height:1.72}
+
+  /* modes (§5) */
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  .mode{background:var(--panel);border:1px solid var(--rule);border-radius:9px;padding:30px 28px}
+  .mode.opt{border-top:3px solid var(--ch1)}
+  .mode.fix{border-top:3px solid var(--ch2)}
+  .mode.local{border-top:3px solid var(--ch1)}
+  .mode.remote{border-top:3px solid var(--ch2)}
+  .mini-arch{margin-bottom:18px}
+  .mini-arch svg{width:100%;max-width:300px;height:auto;display:block;margin:0 auto}
+  .mode .mtag{font-family:'IBM Plex Mono',monospace;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
+  .mode.opt .mtag{color:var(--ch1)}
+  .mode.fix .mtag{color:var(--ch2)}
+  .mode h3{font-size:1.22rem;margin:0 0 6px}
+  .mode .msub{color:var(--mute);font-family:'IBM Plex Mono',monospace;font-size:.76rem;margin:0 0 18px}
+  .mode ul{list-style:none;padding:0;margin:0}
+  .mode li{padding:8px 0 8px 24px;position:relative;font-size:.9rem;color:#C7C3B8;border-bottom:1px solid var(--grid);line-height:1.6}
+  .mode li:last-child{border-bottom:none}
+  .mode li::before{position:absolute;left:0;font-family:'IBM Plex Mono',monospace}
+  .mode.opt li::before{content:"›";color:var(--ch1)}
+  .mode.fix li::before{content:"›";color:var(--ch2)}
+  .mode .m-out{margin-top:16px;padding:12px 14px;border-radius:6px;background:#090E12;border:1px solid var(--rule);font-family:'IBM Plex Mono',monospace;font-size:.74rem;color:#9FB3BB;line-height:1.7}
+  .mode .m-out b{color:var(--bone)}
+
+  /* strategies (§6) */
+  .strats{display:flex;flex-direction:column;gap:14px}
+  .strat{display:grid;grid-template-columns:150px 1fr;gap:24px;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:22px 26px;align-items:start}
+  .strat .sname{font-family:'IBM Plex Mono',monospace;font-size:.86rem;color:var(--ch1);font-weight:600;line-height:1.4}
+  .strat .sname .sn-sub{display:block;font-size:.68rem;color:var(--mute);font-weight:400;margin-top:4px;letter-spacing:.02em}
+  .strat .sdesc{font-size:.9rem;color:#C7C3B8;line-height:1.75}
+  .strat .sdesc .tag{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:.68rem;padding:2px 8px;border-radius:12px;margin-right:6px;letter-spacing:.02em}
+  .strat .sdesc .tag.go{background:rgba(127,176,105,.12);color:var(--good);border:1px solid rgba(127,176,105,.4)}
+  .strat .sdesc .tag.no{background:rgba(124,138,146,.1);color:var(--mute);border:1px solid var(--rule)}
+
+  /* positioning (§7) */
+  .position{background:linear-gradient(135deg,var(--panel),var(--panel-2));border:1px solid var(--rule);border-radius:10px;padding:36px}
+  .position h3{margin:0 0 18px;font-size:1.2rem}
+  .pos-row{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:20px}
+  .pos-card{padding:20px;border-radius:8px;border:1px solid var(--rule)}
+  .pos-card.bridge{background:rgba(70,185,176,.05);border-color:var(--ch2)}
+  .pos-card.opt{background:var(--ch1-dim);border-color:var(--ch1)}
+  .pos-card .pcap{font-family:'IBM Plex Mono',monospace;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px}
+  .pos-card.bridge .pcap{color:var(--ch2)}
+  .pos-card.opt .pcap{color:var(--ch1)}
+  .pos-card h4{margin:0 0 8px;font-size:1.02rem}
+  .pos-card p{margin:0;font-size:.88rem;color:#ACAAA0;line-height:1.7}
+  .position .takeaway{font-size:.98rem;color:var(--bone);text-align:center;padding-top:18px;border-top:1px solid var(--rule);line-height:1.7}
+  .position .takeaway b{color:var(--ch1)}
+
+  footer{padding:46px 0 60px;text-align:center;color:var(--mute);font-family:'IBM Plex Mono',monospace;font-size:.78rem;letter-spacing:.05em}
+  footer a{color:var(--mute)}footer a:hover{color:var(--ch1)}
+
+  @media(max-width:860px){
+    .hero-grid{grid-template-columns:1fr;gap:36px}.hero{padding:64px 0 44px}
+    .challenges,.vs-grid,.modes,.pos-row,.report-grid,.report-out{grid-template-columns:1fr}
+    .plot-grid{grid-template-columns:1fr 1fr}
+    .req-wrap{grid-template-columns:1fr}
+    .strat{grid-template-columns:1fr;gap:10px}
+    .step{flex:1 1 100%;margin:0 0 26px 0}
+    .step:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-18px;transform:translateX(50%)}
+    .cyc-node{flex:1 1 100%;margin:0 0 24px 0}
+    .cyc-node:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-20px;transform:translateX(50%);font-size:.9rem}
+    .feedback{display:none}
+    .init-sources{grid-template-columns:1fr}
+    section{padding:56px 0}
+  }
+  @media(prefers-reduced-motion:reduce){.best-dot,.search-path{animation:none}.search-path{stroke-dashoffset:0}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- HERO -->
+  <header class="hero">
+    <p class="eyebrow">IC Auto Opt Workflow · 系统概览</p>
+    <div class="hero-grid">
+      <div>
+        <h1><span class="thin">面向 Spectre / OCEAN 的</span><br><span class="accent">电路优化</span>工作流</h1>
+        <p class="lede">本系统是一套<strong>需求驱动</strong>的电路优化工作流。设计者以一份 Markdown 文件描述设计变量、OCEAN 指标表达式、约束条件与工艺角，系统据此自动完成候选生成、Spectre 仿真、指标求值与约束判定，经优化器迭代收敛至满足约束的最优可行点。指标求值<strong>严格复用设计者在 ADE 计算器中定义的表达式</strong>，全过程可复现、可审计。</p>
+        <div class="meta-row">
+          <span><i class="dot amber"></i>需求文件驱动</span>
+          <span><i class="dot"></i>指标定义一致</span>
+          <span><i class="dot amber"></i>流程可审计</span>
+        </div>
+      </div>
+
+      <!-- signature: system block diagram -->
+      <div class="scope" aria-hidden="true">
+        <div class="scope-head"><span>SYSTEM OVERVIEW</span><span>图 1 · 系统结构</span></div>
+        <svg viewBox="0 0 520 240" preserveAspectRatio="xMidYMid meet" font-family="IBM Plex Sans, sans-serif">
+          <defs>
+            <marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L7,4 L0,8 Z" fill="#46B9B0"/></marker>
+            <marker id="ar2" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L7,4 L0,8 Z" fill="#F5A524"/></marker>
+          </defs>
+          <!-- 左：需求文件 -->
+          <rect x="8" y="70" width="116" height="100" rx="7" fill="#121A1F" stroke="#F5A524" stroke-width="1"/>
+          <text x="66" y="93" text-anchor="middle" fill="#F5A524" font-family="IBM Plex Mono,monospace" font-size="9" letter-spacing="1">INPUT</text>
+          <text x="66" y="116" text-anchor="middle" fill="#E7E3D8" font-family="Space Grotesk,sans-serif" font-size="12" font-weight="600">需求文件</text>
+          <text x="66" y="136" text-anchor="middle" fill="#7C8A92" font-family="IBM Plex Mono,monospace" font-size="8">变量 · 指标</text>
+          <text x="66" y="149" text-anchor="middle" fill="#7C8A92" font-family="IBM Plex Mono,monospace" font-size="8">约束 · 工艺角</text>
+          <line x1="126" y1="120" x2="158" y2="120" stroke="#46B9B0" stroke-width="1.4" marker-end="url(#ar)"/>
+          <!-- 中：优化循环 -->
+          <rect x="162" y="34" width="240" height="176" rx="8" fill="none" stroke="#46B9B0" stroke-width="1" stroke-dasharray="4 3"/>
+          <text x="282" y="24" text-anchor="middle" fill="#46B9B0" font-family="IBM Plex Mono,monospace" font-size="9" letter-spacing="1">OPTIMIZATION LOOP</text>
+          <rect x="190" y="48" width="184" height="30" rx="5" fill="#17222A" stroke="#243239"/>
+          <text x="282" y="67" text-anchor="middle" fill="#E7E3D8" font-family="Space Grotesk,sans-serif" font-size="11">① 候选点生成</text>
+          <rect x="190" y="88" width="184" height="30" rx="5" fill="#17222A" stroke="#243239"/>
+          <text x="282" y="107" text-anchor="middle" fill="#E7E3D8" font-family="Space Grotesk,sans-serif" font-size="11">② Spectre 仿真</text>
+          <rect x="190" y="128" width="184" height="30" rx="5" fill="#17222A" stroke="#F5A524"/>
+          <text x="282" y="147" text-anchor="middle" fill="#F5A524" font-family="Space Grotesk,sans-serif" font-size="11">③ OCEAN 指标求值</text>
+          <rect x="190" y="168" width="184" height="30" rx="5" fill="#17222A" stroke="#243239"/>
+          <text x="282" y="187" text-anchor="middle" fill="#E7E3D8" font-family="Space Grotesk,sans-serif" font-size="11">④ 约束判定 / 回流</text>
+          <line x1="282" y1="78" x2="282" y2="86" stroke="#46B9B0" stroke-width="1" marker-end="url(#ar)"/>
+          <line x1="282" y1="118" x2="282" y2="126" stroke="#46B9B0" stroke-width="1" marker-end="url(#ar)"/>
+          <line x1="282" y1="158" x2="282" y2="166" stroke="#46B9B0" stroke-width="1" marker-end="url(#ar)"/>
+          <path d="M 374 183 Q 402 183 402 120 Q 402 63 374 63" fill="none" stroke="#F5A524" stroke-width="1.2" stroke-dasharray="3 2" marker-end="url(#ar2)"/>
+          <line x1="404" y1="120" x2="430" y2="120" stroke="#46B9B0" stroke-width="1.4" marker-end="url(#ar)"/>
+          <!-- 右：报告 -->
+          <rect x="434" y="70" width="78" height="100" rx="7" fill="#121A1F" stroke="#F5A524" stroke-width="1"/>
+          <text x="473" y="93" text-anchor="middle" fill="#F5A524" font-family="IBM Plex Mono,monospace" font-size="9" letter-spacing="1">OUTPUT</text>
+          <text x="473" y="116" text-anchor="middle" fill="#E7E3D8" font-family="Space Grotesk,sans-serif" font-size="12" font-weight="600">报告</text>
+          <text x="473" y="136" text-anchor="middle" fill="#7C8A92" font-family="IBM Plex Mono,monospace" font-size="8">最优候选</text>
+          <text x="473" y="149" text-anchor="middle" fill="#7C8A92" font-family="IBM Plex Mono,monospace" font-size="8">指标 · 曲线</text>
+        </svg>
+      </div>
+    </div>
+  </header>
+
+  <!-- §1 CHALLENGES -->
+  <section id="challenges">
+    <div class="sec-head"><span class="sec-num">01 / 背景</span><h2>设计空间搜索的固有挑战</h2></div>
+    <p class="sec-sub">电路优化本质上是高维设计空间中的约束寻优。当变量维度增加时，穷举式扫参在计算上并不可行；而可行域（满足全部约束的参数组合）在空间中的占比往往有限，进一步加剧了搜索难度。</p>
+
+    <div class="fig-block">
+      <div class="scope" aria-hidden="true">
+        <div class="scope-head"><span>DESIGN SPACE · N = 254,016</span><span>图 2 · 可行域分布</span></div>
+        <svg viewBox="0 0 480 200" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <pattern id="dotpat" width="16" height="16" patternUnits="userSpaceOnUse">
+              <circle cx="8" cy="8" r="1.4" fill="#22303A"/>
+            </pattern>
+          </defs>
+          <rect x="0" y="0" width="480" height="200" fill="url(#dotpat)" rx="4"/>
+          <circle cx="92" cy="58" r="3" fill="#F5A524" opacity=".5"/>
+          <circle cx="148" cy="98" r="3" fill="#F5A524" opacity=".55"/>
+          <circle cx="210" cy="54" r="3" fill="#F5A524" opacity=".45"/>
+          <circle cx="262" cy="124" r="3" fill="#F5A524" opacity=".5"/>
+          <circle cx="338" cy="80" r="3" fill="#F5A524" opacity=".6"/>
+          <circle cx="372" cy="132" r="3" fill="#F5A524" opacity=".4"/>
+          <circle cx="180" cy="150" r="3" fill="#F5A524" opacity=".45"/>
+          <polyline class="search-path" fill="none" stroke="#46B9B0" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="4 3"
+            points="70,160 120,142 100,106 160,122 150,92 210,100 200,70 262,84 250,58 300,62 286,38"/>
+          <circle cx="70" cy="160" r="2.6" fill="#46B9B0"/>
+          <circle cx="160" cy="122" r="2.6" fill="#46B9B0"/>
+          <circle cx="210" cy="100" r="2.6" fill="#46B9B0"/>
+          <circle cx="262" cy="84" r="2.6" fill="#46B9B0"/>
+          <circle class="best-dot" cx="286" cy="38" r="6" fill="#F5A524" opacity=".25"/>
+          <circle cx="286" cy="38" r="4.5" fill="#F5A524"/>
+          <circle cx="286" cy="38" r="1.5" fill="#fff"/>
+          <text x="298" y="34" fill="#F5A524" font-family="IBM Plex Mono,monospace" font-size="9" letter-spacing="0.5">最优可行点</text>
+          <text x="62" y="180" fill="#7C8A92" font-family="IBM Plex Mono,monospace" font-size="8">未探索 / 不可行</text>
+          <text x="300" y="180" fill="#F5A524" font-family="IBM Plex Mono,monospace" font-size="8" opacity=".7">可行点</text>
+        </svg>
+      </div>
+      <p class="fig-cap">六个设计变量（W<sub>N</sub>·W<sub>P</sub>·F<sub>N</sub>·F<sub>P</sub>·V<sub>N</sub>·V<sub>P</sub>）的全格栅共计 254,016 个候选组合；图中高亮者为可行点，青色折线为优化器的搜索轨迹。</p>
+    </div>
+
+    <div class="challenges">
+      <div class="ch">
+        <div class="cn">CHALLENGE 01</div>
+        <h3>组合空间爆炸</h3>
+        <p>设计变量数量与每变量取值数的乘积决定了候选空间规模。六个变量即可产生 25 万级组合，穷举求值在工程上不可行。</p>
+        <div class="cstat">254,016</div>
+        <div class="cstat-l">六变量全格栅候选组合数</div>
+      </div>
+      <div class="ch">
+        <div class="cn">CHALLENGE 02</div>
+        <h3>可行域稀疏</h3>
+        <p>在陌生电路或不恰当的初始范围内，满足全部约束的可行点占比可能低至个位数百分比。此时随机或网格搜索命中率极低，全局最优与首个可行点之间常存在显著差距。</p>
+        <div class="cstat">可行 ⊂ 空间</div>
+        <div class="cstat-l">满足规格并不等价于接近最优</div>
+      </div>
+      <div class="ch">
+        <div class="cn">CHALLENGE 03</div>
+        <h3>多 testbench 与多角聚合</h3>
+        <p>运放、LNA、混频器等电路的性能需由多个 testbench 共同刻画；叠加工艺角（tt / ss / ff）后，单次候选求值的复杂度随 testbench 与 corner 数量乘性增长。</p>
+        <div class="cstat">N × M × 角</div>
+        <div class="cstat-l">testbench × 指标 × corner</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §2 LIMITATIONS -->
+  <section id="limitations">
+    <div class="sec-head"><span class="sec-num">02 / 现状</span><h2>现有自动化方案在优化环节的局限</h2></div>
+
+    <div class="note">
+      <div class="nt">背景</div>
+      现有的通用自动化方案（如 <strong>virtuoso-bridge-lite</strong>）建立了用 Python 驱动 Cadence Virtuoso 与 Spectre 的能力，可胜任原理图编辑、仿真执行等任务，是重要的基础设施。其核心价值在于<strong>通用的控制桥梁</strong>。然而，电路优化作为一个反复迭代、要求精确与稳定的流程，并非通用桥梁的设计目标——在以下四个方面存在结构性局限。
+    </div>
+
+    <div class="lims">
+      <div class="lim">
+        <div class="li-n">1</div>
+        <div>
+          <h4>缺乏固定的优化流程定义</h4>
+          <p>每次启动新的优化任务，均需重新向系统描述电路、变量、指标定义与目标函数，并由模型即时加载说明文档。流程未被固化为可复用的约定，导致重复开销与结果的不确定性。</p>
+        </div>
+      </div>
+      <div class="lim">
+        <div class="li-n">2</div>
+        <div>
+          <h4>优化循环依赖即时构造</h4>
+          <p>完整的优化流程包含变量空间管理、仿真调用、指标求值、约束判定与优化算法五个环节。通用方案未提供该循环的现成骨架，需由模型临时构造，其严谨性与对模型能力的依赖度均较高。</p>
+        </div>
+      </div>
+      <div class="lim">
+        <div class="li-n">3</div>
+        <div>
+          <h4>指标求值的一致性问题</h4>
+          <p>当指标由模型基于仿真原始数据即时生成的 Python 表达式计算时，其定义与设计者在 ADE 计算器中设定的算式并非严格一致。该过程难以审计，一旦存在偏差，整轮优化的结论即告失效。</p>
+        </div>
+      </div>
+      <div class="lim">
+        <div class="li-n">4</div>
+        <div>
+          <h4>优化策略单一</h4>
+          <p>通常仅提供连续空间的 TuRBO 策略。对于离散步进变量或可行域稀疏的空间，连续信赖域方法存在收敛延迟；而恰恰是这类困难场景，对多样化策略的需求最为迫切。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §3 PRINCIPLE -->
+  <section id="principle">
+    <div class="sec-head"><span class="sec-num">03 / 原理</span><h2>需求驱动的电路优化流程</h2></div>
+
+    <div class="principle">
+      <div class="pl-tag">设计原则</div>
+      <p class="pl-text">指标求值严格复用设计者在 ADE 中<em>已定义的表达式</em>；<br>流程以需求文件固化，而非依赖即时构造。</p>
+    </div>
+
+    <div class="req-wrap">
+      <div class="req-note">
+        <h3>需求文件</h3>
+        <p>设计者仅需编写一份 Markdown 文件 <code>opt_requirement.md</code>，内容为电路设计者熟悉的描述，无需编程：</p>
+        <ul>
+          <li>设计变量、取值范围与步进</li>
+          <li>指标——直接采用 ADE 计算器中的 OCEAN 表达式</li>
+          <li>约束条件（增益下限、噪声上限等）</li>
+          <li>目标函数（FoM）</li>
+          <li>工艺角与聚合策略</li>
+        </ul>
+        <p style="margin-top:14px">该文件一次定义、反复执行；更换电路或调整变量时，仅修改此文件。</p>
+      </div>
+      <div class="req-card">
+        <div class="rc-tab">opt_requirement.md</div>
+<pre><span class="c"># 设计变量</span>
+<span class="k">WN</span> : <span class="v">0.3u ~ 1u</span>, step <span class="v">0.1u</span>
+<span class="k">WP</span> : <span class="v">0.3u ~ 1u</span>, step <span class="v">0.1u</span>
+<span class="k">VN</span> : <span class="v">0.2V ~ 0.6V</span>, step <span class="v">0.05V</span>
+
+<span class="c"># 指标 —— 与 ADE 计算器一致的 OCEAN 表达式</span>
+<span class="k">Gain</span> = <span class="v">dB20(getData("vo" ?result "ac"))</span>
+<span class="k">NF</span>   = <span class="v">getData("NF" ?result "pnoise")</span>
+<span class="k">BW</span>   = <span class="v">bandwidth(1 ?result "ac")</span>
+
+<span class="c"># 约束</span>
+<span class="k">Gain ≥ 40 dB</span>     <span class="k">NF ≤ 3 nV/√Hz</span>
+
+<span class="c"># 目标函数</span>
+<span class="k">FoM</span> = <span class="v">Gain / (NF × Power)</span>
+
+<span class="c"># 工艺角 —— worst-case 聚合</span>
+<span class="k">corners</span> : <span class="v">tt, ss, ff</span></pre>
+      </div>
+    </div>
+
+    <div class="flow">
+      <div class="step"><div class="s-num">01</div><div class="s-name">需求解析</div><div class="s-desc">解析变量、指标、约束、FoM 与工艺角</div></div>
+      <div class="step"><div class="s-num">02</div><div class="s-name">初始采样</div><div class="s-desc">在变量空间生成初始观测，建立代理模型先验</div></div>
+      <div class="step"><div class="s-num">03</div><div class="s-name">候选生成与仿真</div><div class="s-desc">优化器基于代理模型提议候选，逐点执行 Spectre</div></div>
+      <div class="step"><div class="s-num">04</div><div class="s-name">指标求值</div><div class="s-desc">以需求中的 OCEAN 表达式提取标量指标</div></div>
+      <div class="step"><div class="s-num">05</div><div class="s-name">约束判定与回流</div><div class="s-desc">判定可行性，观测回流至代理模型</div></div>
+      <div class="step"><div class="s-num">06</div><div class="s-name">报告生成</div><div class="s-desc">输出最优点、指标、收敛曲线与逐轮记录</div></div>
+    </div>
+    <div class="loop-note"><span class="lp">⟲ 迭代</span> &nbsp; 步骤 03–05 构成闭环：每轮仿真结果作为下一轮代理模型拟合的输入，搜索效率随观测数量增加而提升，直至预算耗尽或收敛判定成立。</div>
+
+    <!-- 优化循环内部机理（步骤 03–05 的展开） -->
+    <div class="subsect">
+      <div class="sub-eyebrow">步骤 03–05 的展开</div>
+      <h3 class="sub-h">优化循环的工作原理</h3>
+      <p class="sub-p">闭环求解分为两个阶段：先以初始采样建立代理模型的先验，待观测积累至一定规模后，转入模型驱动的迭代求值。两阶段共享同一份观测历史。</p>
+
+      <div class="loop-wrap">
+        <!-- 阶段一 -->
+        <div class="loop-phase phase-init">
+          <div class="phase-tag">阶段一 · 初始化采样</div>
+          <p class="phase-explain">代理模型建立之前，系统缺乏拟合所需数据。此阶段在变量空间中生成初始观测，作为模型学习的先验。初始观测由两个来源汇合而成。</p>
+          <div class="init-sources">
+            <div class="init-src warm">
+              <div class="is-head"><span class="is-opt">可选</span>历史暖启动<span class="is-backend">仅 OpenBox</span></div>
+              <div class="is-chain">
+                <span class="is-pill">同电路既有运行的原始指标</span>
+                <span class="is-arr">→</span>
+                <span class="is-pill">按当前目标与约束重新计算</span>
+              </div>
+              <div class="is-chain"><span class="is-pill">提取为初始候选配置</span></div>
+              <div class="is-foot">要求新旧项目变量名一致；不复用旧的目标值，仅复用原始指标并按当前定义重算。</div>
+            </div>
+            <div class="init-src">
+              <div class="is-head">准随机采样补足</div>
+              <div class="is-chain">
+                <span class="is-pill">变量空间采样</span>
+                <span class="is-arr">→</span>
+                <span class="is-pill">补足至 initial_trials ≈ 2 × 变量数</span>
+              </div>
+              <div class="is-foot">默认采用 Sobol 准随机序列；亦支持拉丁超方与纯随机采样。</div>
+            </div>
+          </div>
+          <div class="init-merge"><b>⊕ 合并</b> 为初始采样队列 &nbsp;→&nbsp; 批量仿真 &nbsp;→&nbsp; 初始观测历史</div>
+        </div>
+
+        <!-- 共享观测历史 -->
+        <div class="memory-pool">
+          <span class="mp-label">观测历史（共享）</span>
+          <span class="mp-sub">两阶段均写入观测；模型驱动阶段读取历史以拟合代理模型</span>
+        </div>
+
+        <!-- 阶段二 -->
+        <div class="loop-phase phase-main">
+          <div class="phase-tag">阶段二 · 模型驱动迭代</div>
+          <p class="phase-explain">初始观测积累至一定规模后，系统进入闭环：代理模型拟合既有数据，采集函数据此提议下一批候选；候选完成仿真后，新观测回流，模型随之更新。该过程重复直至终止条件成立。</p>
+          <div class="cycle">
+            <div class="cyc-node"><div class="cn-num">①</div><div class="cn-name">拟合代理模型</div><div class="cn-file">GP / PRF</div></div>
+            <div class="cyc-node"><div class="cn-num">②</div><div class="cn-name">采集函数提议候选</div><div class="cn-file">EIC</div></div>
+            <div class="cyc-node"><div class="cn-num">③</div><div class="cn-name">渲染子仿真</div><div class="cn-file">testbench × corner</div></div>
+            <div class="cyc-node"><div class="cn-num">④</div><div class="cn-name">Spectre 仿真</div><div class="cn-file">逐点求值</div></div>
+            <div class="cyc-node"><div class="cn-num">⑤</div><div class="cn-name">聚合为单一观测</div><div class="cn-file">worst-case · all-corners</div></div>
+            <div class="cyc-node"><div class="cn-num">⑥</div><div class="cn-name">回流观测历史</div><div class="cn-file">更新先验</div></div>
+          </div>
+          <div class="feedback" aria-hidden="true">
+            <svg viewBox="0 0 100 56" preserveAspectRatio="none">
+              <defs><marker id="fbarrow" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#F5A524"/></marker></defs>
+              <path d="M 95 9 C 95 52, 5 52, 5 9" fill="none" stroke="#F5A524" stroke-width="0.5" stroke-dasharray="2 1.5" marker-end="url(#fbarrow)"/>
+            </svg>
+            <span class="fb-label">↻ 新观测回流 · 代理模型重新拟合</span>
+          </div>
+          <div class="stop-cond"><b>终止条件 ▸</b> &nbsp;求值次数达到预算上限　·　或收敛判定成立（无可行候选，或目标不再改善）</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §4 CONSISTENCY -->
+  <section id="consistency">
+    <div class="sec-head"><span class="sec-num">04 / 一致性</span><h2>指标求值的定义来源</h2></div>
+    <p class="sec-sub">指标求值方式决定了优化结论的可信度。同一份 Spectre 仿真结果，依据不同来源的算法计算，所得指标可能存在系统性偏差。</p>
+
+    <div class="vs-grid">
+      <div class="vs-card bad">
+        <div class="vt"><span class="badge">即时生成</span></div>
+        <h3>由模型即时构造求值表达式</h3>
+        <p>基于仿真原始数据，由模型即时生成 Python 表达式计算指标。该定义与 ADE 计算器中的算式无严格对应关系，正确性无法保证，且过程不可追溯。</p>
+        <div class="vs-flow"><span class="h">Spectre 仿真</span> → 原始波形<br>→ <span class="h">即时生成的表达式</span><br>→ 指标 <span style="color:var(--bad)">（正确性不可保证）</span></div>
+      </div>
+      <div class="vs-card good">
+        <div class="vt"><span class="badge">本系统</span></div>
+        <h3>复用需求文件中的 OCEAN 表达式</h3>
+        <p>指标依据需求文件中由设计者定义的 OCEAN 表达式求值，其语义与 ADE 计算器一致，无需启动图形界面。指标定义可追溯至需求文件，全程可审计。</p>
+        <div class="vs-flow"><span class="h">Spectre 仿真</span> → 原始波形<br>→ <span class="h">需求文件定义的 OCEAN 表达式</span><br>→ 指标 <span style="color:var(--ch1)">（可审计）</span></div>
+      </div>
+    </div>
+
+    <div class="agg-note">
+      <b>多 testbench 与多角的聚合。</b> 每个候选点在全部 testbench 与工艺角组合上完成求值后，系统按既定策略聚合为单一观测：目标函数采用各角的<strong style="color:var(--bone)">最差值</strong>（worst-case），约束要求<strong style="color:var(--bone)">全部角均满足</strong>（all-corners）。聚合结果作为单条观测送入优化器，全部子项指标在同一报告中呈现。
+    </div>
+  </section>
+
+  <!-- §5 REPORT -->
+  <section id="report">
+    <div class="sec-head"><span class="sec-num">05 / 报告</span><h2>把优化过程沉淀的经验，还给设计者</h2></div>
+    <p class="sec-sub">优化器完成搜索后，系统输出最优点，并把过程中观测到的变量作用、指标权衡、性能瓶颈与搜索范围建议，结构化为一份可视化报告。手动扫参所能积累的电路经验由此被显式记录；该报告也是下一轮迭代（由人或智能体执行）的决策依据。</p>
+
+    <div class="principle">
+      <div class="pl-tag">设计意图</div>
+      <p class="pl-text">优化不应是一个<em>封闭的黑盒</em>。<br>设计者保留从搜索过程中理解电路的权利。</p>
+    </div>
+
+    <div class="report-grid">
+      <div class="report-card">
+        <div class="rc-num">REPORT 01</div>
+        <h3>最佳点与最优区域</h3>
+        <p>报告给出目标意义下的最佳可行候选，并附若干次优可行点构成的最优区域，而非孤立单点。各候选点处的全部 IC 指标值与所属工艺角一并列出，便于横向比较。</p>
+      </div>
+      <div class="report-card">
+        <div class="rc-num">REPORT 02</div>
+        <h3>变量—指标关系</h3>
+        <p>对每个设计变量与各项指标逐对计算相关性，标注正向、负向或微弱。诸如"某变量增大时噪声指标随之上升"这类单调规律，被显式提取并呈现，而非留给设计者凭经验揣测。</p>
+      </div>
+      <div class="report-card">
+        <div class="rc-num">REPORT 03</div>
+        <h3>帕累托折中</h3>
+        <p>在多个指标构成的性能空间中求解帕累托前沿，揭示增益、带宽、噪声等指标间的内在权衡。报告标注前沿占比、约束阻塞点与各指标极值，刻画可行域的整体形状。</p>
+      </div>
+      <div class="report-card">
+        <div class="rc-num">REPORT 04</div>
+        <h3>瓶颈识别与范围建议</h3>
+        <p>识别当前限制整体性能的瓶颈指标与紧张约束；并基于本轮观测，对下一轮的变量搜索范围提出收窄建议。建议仅作参考，由设计者确认后写入新一轮需求文件。</p>
+      </div>
+    </div>
+
+    <h3 class="block-h">可视化图表</h3>
+    <div class="plot-grid">
+      <div class="plot">目标收敛曲线</div>
+      <div class="plot">可行目标收敛</div>
+      <div class="plot">FoM 分布</div>
+      <div class="plot">状态分布</div>
+      <div class="plot">参数—目标散点</div>
+      <div class="plot">约束裕度</div>
+      <div class="plot">瓶颈加权得分</div>
+    </div>
+
+    <div class="report-out">
+      <div class="ro-block">
+        <div class="ro-tag">产物形式</div>
+        <p>HTML（供人阅读）· JSON（结构化，供工程分析与智能体消费）· Markdown · 各 PNG 图表 · 逐轮求值记录与实验账本。</p>
+      </div>
+      <div class="ro-block">
+        <div class="ro-tag">双重用途</div>
+        <p>对设计者，报告是理解电路、积累经验的学习材料；对下一轮迭代，报告——尤其是范围建议与结构化 JSON——构成人与智能体共同决策的依据。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- §6 MODES -->
+  <section id="modes">
+    <div class="sec-head"><span class="sec-num">06 / 工作模式</span><h2>optimize 与 fix_run</h2></div>
+    <p class="sec-sub">模式由需求文件中的 <code>Workflow.mode</code> 字段指定，无独立命令行开关。两种模式分别面向设计空间寻优与定点表征。</p>
+
+    <div class="modes">
+      <div class="mode opt">
+        <div class="mtag">optimize</div>
+        <h3>设计空间寻优</h3>
+        <p class="msub">给定变量空间与目标函数</p>
+        <ul>
+          <li>迭代生成候选点并求值</li>
+          <li>代理模型随观测积累逐步逼近最优区域</li>
+          <li>在满足约束的前提下，最大化目标函数</li>
+          <li>适用于：晶体管 sizing、偏置设置、被动器件调谐、设计空间探索</li>
+        </ul>
+        <div class="m-out">产物：<b>最优可行候选</b> · 各项指标 · 收敛曲线 · 逐轮求值记录</div>
+      </div>
+      <div class="mode fix">
+        <div class="mtag">fix_run</div>
+        <h3>定点表征</h3>
+        <p class="msub">给定一组固定参数点</p>
+        <ul>
+          <li>对设计者指定的一个或多个参数点求值</li>
+          <li>在各 testbench 与工艺角上完成仿真</li>
+          <li>导出指定的波形数据（如噪声频谱）</li>
+          <li>适用于：corner 表征数据生成、波形导出、定点验证</li>
+        </ul>
+        <div class="m-out">产物：<b>各点各角的指标</b> · 波形数据 · 表征报告（不进行寻优）</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §6 DEPLOYMENT -->
+  <section id="deployment">
+    <div class="sec-head"><span class="sec-num">07 / 部署</span><h2>本地与远程两种部署模式</h2></div>
+    <p class="sec-sub">工具的运行位置（控制端）可与 Spectre 仿真端分离，以适配不同的 EDA 环境约束。两种模式下，需求文件与优化流程完全一致。</p>
+
+    <div class="modes">
+      <div class="mode local">
+        <div class="mtag" style="color:var(--ch1)">local · 本地模式</div>
+        <h3>控制与仿真同机</h3>
+        <p class="msub">工具与 Spectre 部署于同一台 Linux 机器</p>
+        <div class="mini-arch" aria-hidden="true">
+          <svg viewBox="0 0 260 70" font-family="IBM Plex Sans,sans-serif">
+            <rect x="60" y="12" width="140" height="46" rx="6" fill="#17222A" stroke="#F5A524"/>
+            <text x="130" y="33" text-anchor="middle" fill="#E7E3D8" font-family="Space Grotesk,sans-serif" font-size="11" font-weight="600">Linux EDA 服务器</text>
+            <text x="130" y="48" text-anchor="middle" fill="#7C8A92" font-family="IBM Plex Mono,monospace" font-size="8">工具 + Spectre + 许可</text>
+          </svg>
+        </div>
+        <ul>
+          <li>适用于可在 EDA 服务器上直接部署工具的环境</li>
+          <li>控制与仿真同机，无网络往返开销</li>
+          <li>要求该机器具备完整的 Cadence 与 Python 环境</li>
+        </ul>
+      </div>
+      <div class="mode remote">
+        <div class="mtag" style="color:var(--ch2)">SSH · 远程模式</div>
+        <h3>控制端调度远端仿真</h3>
+        <p class="msub">工具部署于用户本机，经 SSH 调度远端 Spectre</p>
+        <div class="mini-arch" aria-hidden="true">
+          <svg viewBox="0 0 260 70" font-family="IBM Plex Sans,sans-serif">
+            <rect x="6" y="15" width="96" height="40" rx="6" fill="#17222A" stroke="#46B9B0"/>
+            <text x="54" y="34" text-anchor="middle" fill="#E7E3D8" font-family="Space Grotesk,sans-serif" font-size="10" font-weight="600">控制端</text>
+            <text x="54" y="47" text-anchor="middle" fill="#7C8A92" font-family="IBM Plex Mono,monospace" font-size="7">Win / macOS</text>
+            <line x1="104" y1="35" x2="152" y2="35" stroke="#46B9B0" stroke-width="1.3" stroke-dasharray="3 2"/>
+            <text x="128" y="29" text-anchor="middle" fill="#46B9B0" font-family="IBM Plex Mono,monospace" font-size="7">SSH</text>
+            <polygon points="152,31 159,35 152,39" fill="#46B9B0"/>
+            <rect x="158" y="15" width="96" height="40" rx="6" fill="#17222A" stroke="#F5A524"/>
+            <text x="206" y="34" text-anchor="middle" fill="#E7E3D8" font-family="Space Grotesk,sans-serif" font-size="10" font-weight="600">EDA 服务器</text>
+            <text x="206" y="47" text-anchor="middle" fill="#7C8A92" font-family="IBM Plex Mono,monospace" font-size="7">Spectre + 许可</text>
+          </svg>
+        </div>
+        <ul>
+          <li>动机：公用 Linux EDA 服务器通常不便于部署工具（权限受限、Python 环境不匹配、多服务器差异）</li>
+          <li>个人 Windows / macOS 环境稳定统一，工具部署自由</li>
+          <li>控制端在本机运行，经 SSH 上传网表、调度仿真、回收结果</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="loop-note" style="margin-top:26px"><span class="lp">设计依据</span> &nbsp; 远程模式的核心动机在于部署约束：多数设计者难以在共享的 EDA 服务器上稳定部署 Python 工具链，但可在个人计算机上维护一致的环境。控制端与仿真端解耦后，工具运行于设计者可控的环境，仅仿真负载经 SSH 卸载至 EDA 服务器。</div>
+  </section>
+
+  <!-- §7 STRATEGIES -->
+  <section id="strategies">
+    <div class="sec-head"><span class="sec-num">08 / 策略</span><h2>优化策略及其适用场景</h2></div>
+    <p class="sec-sub">系统提供三种生产级策略，分别适用于不同特性的设计空间，包括前述可行域稀疏的困难场景。</p>
+
+    <div class="strats">
+      <div class="strat">
+        <div class="sname">openbox_prf_eic<span class="sn-sub">PRF 代理 · EIC 采集</span></div>
+        <div class="sdesc"><span class="tag go">适用</span>变量步进较粗、整数变量密集、仿真噪声显著或可行域稀疏的空间。对失败率高、可行性低的设计空间具有较好的鲁棒性。</div>
+      </div>
+      <div class="strat">
+        <div class="sname">openbox_gp_eic<span class="sn-sub">GP 代理 · EIC 采集</span></div>
+        <div class="sdesc"><span class="tag go">适用</span>响应曲面平滑、维数较低的设计空间，GP 代理模型精度较高。<span class="tag no">不适用</span>变量粗糙或仿真频繁失败的空间。</div>
+      </div>
+      <div class="strat">
+        <div class="sname">turbo_trust_region<span class="sn-sub">连续信赖域</span></div>
+        <div class="sdesc"><span class="tag go">适用</span>变量步进足够精细（量级约 0.1 μ）、约束易于满足、追求极致目标值的场景。<span class="tag no">不适用</span>粗离散网格或可行域稀疏的陌生电路——此类场景宜采用 PRF 策略。</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §8 POSITION -->
+  <section id="position">
+    <div class="sec-head"><span class="sec-num">09 / 定位</span><h2>testbench 就绪后的优化工具</h2></div>
+    <p class="sec-sub">本系统是一个独立运行的命令行工具，不绑定特定上游框架。其在设计流程中的位置明确：设计者于 Maestro / ADE 中完成 testbench 搭建、跑通已知可用点之后，由本工具接管设计空间的搜索与寻优。</p>
+
+    <div class="position">
+      <div class="principle" style="margin-bottom:28px;padding:30px 28px">
+        <div class="pl-tag">设计目标</div>
+        <p class="pl-text">封装完整、单条命令即可启动；<br>既可由设计者直接使用，亦可<em>委托智能体</em>执行。</p>
+      </div>
+      <div class="pos-row">
+        <div class="pos-card" style="background:var(--ch1-dim);border-color:var(--ch1)">
+          <div class="pcap" style="color:var(--ch1)">直接使用</div>
+          <h4>单命令启动</h4>
+          <p>工具封装良好，设计者以一条命令即可启动完整的优化或表征流程，结束后获得结构化报告与全部产物。</p>
+          <div class="m-out" style="margin-top:14px">ic-opt &lt;项目目录&gt; --real</div>
+        </div>
+        <div class="pos-card" style="background:rgba(70,185,176,.05);border-color:var(--ch2)">
+          <div class="pcap" style="color:var(--ch2)">委托智能体</div>
+          <h4>附带 Skill 与说明</h4>
+          <p>系统提供面向智能体的使用说明与 Skill 定义。设计者可将优化任务的执行交由智能体，由其调用同一命令行并核查产物报告。</p>
+          <div class="m-out" style="margin-top:14px">skills/ic-opt/SKILL.md</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    IC Auto Opt Workflow · 系统概览 · <a href="https://github.com/HAIDERZz/IC-opt-workflow">GitHub 仓库</a>
+  </footer>
+
+</main>
+</body>
+</html>

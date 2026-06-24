@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IC Auto Opt Workflow · 文档站</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B1115; --panel:#121A1F; --panel-2:#17222A;
+    --ch1:#F5A524; --ch2:#46B9B0;
+    --ch1-dim:rgba(245,165,36,.14); --ch2-dim:rgba(70,185,176,.14);
+    --bone:#E7E3D8; --mute:#7C8A92; --grid:#1A272E; --rule:#243239;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--ink);color:var(--bone);font-family:'IBM Plex Sans',system-ui,sans-serif;font-weight:300;line-height:1.7;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  body::before{content:"";position:fixed;inset:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:48px 48px;opacity:.32;pointer-events:none;z-index:0;mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 30%,transparent 90%)}
+  main{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:0 28px}
+  h1,h2,h3{font-family:'Space Grotesk',system-ui,sans-serif;font-weight:600;letter-spacing:-.01em}
+  a{color:var(--ch2);text-decoration:none;border-bottom:1px solid transparent;transition:border-color .2s}
+  a:hover{border-bottom-color:var(--ch2)}
+  code{font-family:'IBM Plex Mono',monospace;font-size:.85em;background:var(--panel-2);padding:.1em .4em;border-radius:3px;color:var(--ch1);border:1px solid var(--rule)}
+
+  /* hero */
+  .hero{padding:96px 0 56px;border-bottom:1px solid var(--rule)}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:.78rem;letter-spacing:.22em;text-transform:uppercase;color:var(--ch1);margin:0 0 22px;display:flex;align-items:center;gap:12px}
+  .eyebrow::before{content:"";width:34px;height:1px;background:var(--ch1)}
+  .hero-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
+  .hero h1{font-size:clamp(2.2rem,5vw,3.8rem);line-height:1.05;margin:0 0 22px;font-weight:700}
+  .hero h1 .accent{color:var(--ch1)}
+  .hero h1 .thin{font-weight:300;color:var(--mute)}
+  .hero .lede{font-size:1.12rem;color:#C7C3B8;max-width:38ch;margin:0 0 24px;line-height:1.75}
+  .hero .lede strong{color:var(--bone);font-weight:500}
+  .hero .ver{font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--mute);display:flex;gap:18px;flex-wrap:wrap}
+  .hero .ver span{display:inline-flex;align-items:center;gap:7px}
+  .hero .ver .dot{width:7px;height:7px;border-radius:50%;background:var(--ch2);box-shadow:0 0 8px var(--ch2)}
+  .hero .ver .dot.amber{background:var(--ch1);box-shadow:0 0 8px var(--ch1)}
+
+  /* signature: doc-station map */
+  .scope{background:linear-gradient(180deg,#0E161B,#0A1014);border:1px solid var(--rule);border-radius:8px;padding:20px;box-shadow:0 18px 60px rgba(0,0,0,.5)}
+  .scope-head{display:flex;justify-content:space-between;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--mute);letter-spacing:.1em;margin-bottom:14px}
+  .scope svg{width:100%;height:auto;display:block}
+
+  /* section */
+  section{padding:72px 0;border-bottom:1px solid var(--rule)}
+  .sec-head{display:flex;align-items:baseline;gap:18px;margin-bottom:14px;flex-wrap:wrap}
+  .sec-num{font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--ch2);letter-spacing:.1em;white-space:nowrap}
+  .sec-head h2{font-size:clamp(1.6rem,3.2vw,2.2rem);margin:0}
+  .sec-sub{color:var(--mute);max-width:64ch;margin:0 0 36px;font-size:1rem;line-height:1.75}
+
+  /* entry cards */
+  .entries{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .entry{display:block;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:30px 28px;border-bottom:none;transition:border-color .25s,transform .25s;position:relative;overflow:hidden}
+  .entry:hover{border-color:var(--ch1);transform:translateY(-3px);border-bottom:none}
+  .entry::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--ch1);opacity:0;transition:opacity .25s}
+  .entry:hover::before{opacity:1}
+  .entry.cyan::before{background:var(--ch2)}
+  .entry .e-tag{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--ch1);letter-spacing:.12em;text-transform:uppercase;margin-bottom:10px}
+  .entry.cyan .e-tag{color:var(--ch2)}
+  .entry h3{font-size:1.3rem;margin:0 0 8px}
+  .entry .e-sub{font-family:'IBM Plex Mono',monospace;font-size:.76rem;color:var(--mute);margin:0 0 16px}
+  .entry p{font-size:.92rem;color:#B5B1A6;margin:0 0 18px;line-height:1.7}
+  .entry .e-go{font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--ch1);display:flex;align-items:center;gap:8px}
+  .entry.cyan .e-go{color:var(--ch2)}
+  .entry .e-go::after{content:"→";transition:transform .2s}
+  .entry:hover .e-go::after{transform:translateX(4px)}
+
+  /* graphify feature strip */
+  .feat{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+  .feat-card{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:28px 26px}
+  .feat-card .f-tag{font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--ch2);letter-spacing:.12em;text-transform:uppercase;margin-bottom:10px}
+  .feat-card h3{font-size:1.12rem;margin:0 0 10px}
+  .feat-card p{font-size:.9rem;color:#ACAAA0;margin:0 0 16px;line-height:1.7}
+  .feat-card .f-stat{font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--mute);border-top:1px solid var(--grid);padding-top:12px;line-height:1.7}
+  .feat-card .f-stat b{color:var(--ch1);font-weight:600}
+
+  /* footer links */
+  .links{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+  .link-btn{display:inline-flex;align-items:center;gap:9px;padding:11px 22px;border-radius:8px;border:1px solid var(--rule);background:var(--panel);font-family:'IBM Plex Mono',monospace;font-size:.82rem;color:#C7C3B8;transition:all .2s;border-bottom:none}
+  .link-btn:hover{border-color:var(--ch1);color:var(--ch1);transform:translateY(-2px);border-bottom:none}
+  .link-btn .lb-ico{color:var(--ch1)}
+
+  footer{padding:48px 0 64px;text-align:center;color:var(--mute);font-family:'IBM Plex Mono',monospace;font-size:.78rem;letter-spacing:.05em}
+  footer a{color:var(--mute)}footer a:hover{color:var(--ch1)}
+
+  @media(max-width:860px){
+    .hero-grid,.entries,.feat{grid-template-columns:1fr}
+    .hero{padding:64px 0 40px}
+    section{padding:52px 0}
+  }
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<main>
+
+  <!-- HERO -->
+  <header class="hero">
+    <p class="eyebrow">IC Auto Opt Workflow v0.1.9 · 文档站</p>
+    <div class="hero-grid">
+      <div>
+        <h1><span class="thin">面向 Spectre / OCEAN 的</span><br><span class="accent">电路优化</span>工作流</h1>
+        <p class="lede">需求驱动的电路优化工作流。设计者以一份 Markdown 描述变量、OCEAN 指标、约束与工艺角，系统据此自动完成候选生成、Spectre 仿真、指标求值与迭代收敛。<strong>指标求值复用 ADE 计算器表达式，全过程可复现、可审计</strong>。</p>
+        <div class="ver">
+          <span><i class="dot amber"></i>optimize / fix_run</span>
+          <span><i class="dot"></i>local / SSH</span>
+          <span><i class="dot amber"></i>3 档优化策略</span>
+          <span><i class="dot"></i>多 tb · 多 corner</span>
+        </div>
+      </div>
+
+      <!-- signature: doc station map -->
+      <div class="scope" aria-hidden="true">
+        <div class="scope-head"><span>DOCUMENT STATION</span><span>图 · 文档导览</span></div>
+        <svg viewBox="0 0 460 250" preserveAspectRatio="xMidYMid meet" font-family="IBM Plex Sans,sans-serif">
+          <defs>
+            <marker id="iar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L7,4 L0,8 Z" fill="#46B9B0"/></marker>
+          </defs>
+          <!-- center: requirement -->
+          <rect x="160" y="100" width="140" height="50" rx="7" fill="#17222A" stroke="#F5A524" stroke-width="1.2"/>
+          <text x="230" y="121" text-anchor="middle" fill="#F5A524" font-family="IBM Plex Mono,monospace" font-size="8" letter-spacing="1">CONTRACT</text>
+          <text x="230" y="138" text-anchor="middle" fill="#E7E3D8" font-family="Space Grotesk,sans-serif" font-size="12" font-weight="600">opt_requirement.md</text>
+          <!-- four docs around -->
+          <rect x="20" y="20" width="120" height="44" rx="6" fill="#121A1F" stroke="#243239"/>
+          <text x="80" y="40" text-anchor="middle" fill="#46B9B0" font-family="IBM Plex Mono,monospace" font-size="7" letter-spacing="1">01 · 系统介绍</text>
+          <text x="80" y="55" text-anchor="middle" fill="#C7C3B8" font-family="Space Grotesk,sans-serif" font-size="10">introduction</text>
+          <rect x="320" y="20" width="120" height="44" rx="6" fill="#121A1F" stroke="#243239"/>
+          <text x="380" y="40" text-anchor="middle" fill="#46B9B0" font-family="IBM Plex Mono,monospace" font-size="7" letter-spacing="1">02 · 快速上手</text>
+          <text x="380" y="55" text-anchor="middle" fill="#C7C3B8" font-family="Space Grotesk,sans-serif" font-size="10">quickstart</text>
+          <rect x="20" y="186" width="120" height="44" rx="6" fill="#121A1F" stroke="#243239"/>
+          <text x="80" y="206" text-anchor="middle" fill="#46B9B0" font-family="IBM Plex Mono,monospace" font-size="7" letter-spacing="1">03 · 详细说明</text>
+          <text x="80" y="221" text-anchor="middle" fill="#C7C3B8" font-family="Space Grotesk,sans-serif" font-size="10">user guide</text>
+          <rect x="320" y="186" width="120" height="44" rx="6" fill="#121A1F" stroke="#243239"/>
+          <text x="380" y="206" text-anchor="middle" fill="#F5A524" font-family="IBM Plex Mono,monospace" font-size="7" letter-spacing="1">04 · 知识图谱</text>
+          <text x="380" y="221" text-anchor="middle" fill="#C7C3B8" font-family="Space Grotesk,sans-serif" font-size="10">graphify</text>
+          <!-- connectors -->
+          <line x1="140" y1="42" x2="160" y2="105" stroke="#2a3942" stroke-width="1" marker-end="url(#iar)"/>
+          <line x1="320" y1="42" x2="300" y2="105" stroke="#2a3942" stroke-width="1" marker-end="url(#iar)"/>
+          <line x1="140" y1="208" x2="160" y2="145" stroke="#2a3942" stroke-width="1" marker-end="url(#iar)"/>
+          <line x1="320" y1="208" x2="300" y2="145" stroke="#2a3942" stroke-width="1" marker-end="url(#iar)"/>
+        </svg>
+      </div>
+    </div>
+  </header>
+
+  <!-- §1 三件套 -->
+  <section id="docs">
+    <div class="sec-head"><span class="sec-num">01 / 文档</span><h2>三件套</h2></div>
+    <p class="sec-sub">按"是什么 → 怎么跑通 → 逐项参考"组织。从系统介绍入手，跟快速上手跑通第一次，再用详细说明查阅。</p>
+    <div class="entries">
+      <a class="entry" href="introduction.html">
+        <div class="e-tag">01 · 产品介绍</div>
+        <h3>系统概览</h3>
+        <p class="e-sub">introduction.html · 9 节</p>
+        <p>面向电路设计者介绍本系统：背景与挑战、现有方案在优化环节的局限、需求驱动的可信流程、指标一致性、报告、工作模式、部署、策略、定位。</p>
+        <div class="e-go">阅读系统介绍</div>
+      </a>
+      <a class="entry" href="quickstart.html">
+        <div class="e-tag">02 · 快速上手</div>
+        <h3>Quick Start</h3>
+        <p class="e-sub">quickstart.html · 6 步</p>
+        <p>用真实的 Mixer CG/NF 例子，六步跑通第一次优化：安装 → 写需求 → 体检 → 运行优化 → 读报告。local / SSH 双模式可切换，命令与路径自动跟随。</p>
+        <div class="e-go">开始快速上手</div>
+      </a>
+      <a class="entry cyan" href="user-guide.html">
+        <div class="e-tag">03 · 详细说明</div>
+        <h3>User Guide</h3>
+        <p class="e-sub">user-guide.html · 10 章</p>
+        <p>完整参考手册：需求文件逐 section 详解、五场景模板对照、命令参考、optimize / fix_run / 历史暖启动详解、部署、报告产物、迭代工作流、故障排除、附录速查。</p>
+        <div class="e-go">查阅详细说明</div>
+      </a>
+      <a class="entry cyan" href="workflow-walkthrough.html">
+        <div class="e-tag">补充 · 工程视角</div>
+        <h3>工作流讲解</h3>
+        <p class="e-sub">workflow-walkthrough.html</p>
+        <p>面向工程师的代码结构与工作流讲解：模块地图、两种模式流程图、优化器内部循环（初始化采样 + 模型驱动主循环）、多角聚合、策略对照。含 graphify 提炼的代码落点。</p>
+        <div class="e-go">查看工程讲解</div>
+      </a>
+    </div>
+  </section>
+
+  <!-- §2 graphify -->
+  <section id="graphify">
+    <div class="sec-head"><span class="sec-num">02 / 知识图谱</span><h2>Graphify 图谱</h2></div>
+    <p class="sec-sub">用 graphify 对项目建图后生成的可交互知识图谱。可拖拽、缩放、按社区着色，用于理解代码结构与模块关系。</p>
+    <div class="feat">
+      <div class="feat-card">
+        <div class="f-tag">IC-opt-workflow 图谱</div>
+        <h3>本项目知识图谱</h3>
+        <p>对 <code>src/hermes_workflow/</code> 建图，含 AST 结构边与语义概念边，社区检测聚类出模块边界。</p>
+        <div class="f-stat">节点 <b>3,546</b> · 边 <b>13,161</b> · 社区 <b>108</b><br>核心抽象：ContractBundle · RemoteProjectRef · create_approved_real_project</div>
+        <a class="link-btn" href="graph.html" style="margin-top:14px"><span class="lb-ico">◇</span>打开图谱</a>
+      </div>
+      <div class="feat-card">
+        <div class="f-tag">配套产物</div>
+        <h3>图谱报告与数据</h3>
+        <p>graphify 同时生成审计报告（God Nodes / Surprising Connections / Suggested Questions）与 GraphRAG 就绪的 JSON。</p>
+        <div class="f-stat">GRAPH_REPORT.md · graph.json<br>可用于 GraphRAG 或进一步代码分析</div>
+        <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+          <a class="link-btn" href="GRAPH_REPORT.md"><span class="lb-ico">▤</span>审计报告</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- §3 仓库 -->
+  <section id="repo">
+    <div class="sec-head"><span class="sec-num">03 / 仓库</span><h2>源码与资源</h2></div>
+    <p class="sec-sub">文档站基于仓库源码与 graphify 建图生成。源码、需求模板、示例与发布说明在 GitHub。</p>
+    <div class="links">
+      <a class="link-btn" href="https://github.com/HAIDERZz/IC-opt-workflow"><span class="lb-ico">⌥</span>GitHub 仓库</a>
+      <a class="link-btn" href="https://github.com/HAIDERZz/IC-opt-workflow/releases"><span class="lb-ico">◇</span>发布说明</a>
+      <a class="link-btn" href="introduction.html"><span class="lb-ico">→</span>从系统介绍开始</a>
+    </div>
+  </section>
+
+  <footer>
+    IC Auto Opt Workflow v0.1.9 · 文档站 · 由 graphify + frontend-design 生成 · <a href="https://github.com/HAIDERZz/IC-opt-workflow">GitHub</a>
+  </footer>
+
+</main>
+</body>
+</html>

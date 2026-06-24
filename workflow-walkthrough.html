@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IC Auto Opt Workflow · 工作流讲解</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B1115;
+    --panel:#121A1F;
+    --panel-2:#17222A;
+    --ch1:#F5A524;   /* phosphor amber — CH1 */
+    --ch2:#46B9B0;   /* phosphor cyan  — CH2 */
+    --ch1-dim:rgba(245,165,36,.14);
+    --ch2-dim:rgba(70,185,176,.14);
+    --bone:#E7E3D8;
+    --mute:#7C8A92;
+    --grid:#17222A;
+    --rule:#243239;
+    --bad:#E06A5A;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--bone);
+    font-family:'IBM Plex Sans',system-ui,-apple-system,sans-serif;
+    font-weight:300;
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  /* oscilloscope grid backdrop — the signature ambient texture */
+  body::before{
+    content:"";
+    position:fixed;inset:0;
+    background-image:
+      linear-gradient(var(--grid) 1px,transparent 1px),
+      linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+    background-size:48px 48px;
+    opacity:.35;
+    pointer-events:none;
+    z-index:0;
+    mask-image:radial-gradient(ellipse 80% 60% at 50% 0%,#000 30%,transparent 90%);
+  }
+  main{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:0 28px}
+
+  /* ---------- typography ---------- */
+  h1,h2,h3,.display{font-family:'Space Grotesk',system-ui,sans-serif;font-weight:600;letter-spacing:-.01em}
+  .mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+  a{color:var(--ch2);text-decoration:none;border-bottom:1px solid transparent;transition:border-color .2s}
+  a:hover{border-bottom-color:var(--ch2)}
+  code{font-family:'IBM Plex Mono',monospace;font-size:.85em;background:var(--panel-2);padding:.1em .4em;border-radius:3px;color:var(--ch1);border:1px solid var(--rule)}
+
+  /* ---------- hero ---------- */
+  .hero{padding:96px 0 56px;border-bottom:1px solid var(--rule)}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:.78rem;letter-spacing:.22em;text-transform:uppercase;color:var(--ch1);margin:0 0 22px;display:flex;align-items:center;gap:12px}
+  .eyebrow::before{content:"";width:34px;height:1px;background:var(--ch1);display:inline-block}
+  .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+  .hero h1{font-size:clamp(2.4rem,5vw,4rem);line-height:1.02;margin:0 0 22px;font-weight:700}
+  .hero h1 .accent{color:var(--ch1)}
+  .hero h1 .thin{font-weight:300;color:var(--mute)}
+  .hero .lede{font-size:1.18rem;color:#C7C3B8;max-width:34ch;margin:0 0 18px;font-weight:300}
+  .hero .lede strong{color:var(--bone);font-weight:500}
+  .hero .meta-row{display:flex;gap:18px;flex-wrap:wrap;margin-top:26px;font-family:'IBM Plex Mono',monospace;font-size:.8rem;color:var(--mute)}
+  .hero .meta-row span{display:inline-flex;align-items:center;gap:8px}
+  .hero .meta-row .dot{width:7px;height:7px;border-radius:50%;background:var(--ch2);box-shadow:0 0 8px var(--ch2)}
+  .hero .meta-row .dot.amber{background:var(--ch1);box-shadow:0 0 8px var(--ch1)}
+
+  /* signature: convergence waveform */
+  .scope{
+    background:linear-gradient(180deg,#0E161B,#0A1014);
+    border:1px solid var(--rule);
+    border-radius:8px;
+    padding:18px 18px 12px;
+    position:relative;
+    box-shadow:0 0 0 1px rgba(245,165,36,.05),0 18px 60px rgba(0,0,0,.5);
+  }
+  .scope-head{display:flex;justify-content:space-between;align-items:center;font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--mute);letter-spacing:.1em;margin-bottom:8px}
+  .scope-head .ch{display:flex;gap:14px}
+  .scope-head .ch i{display:inline-flex;align-items:center;gap:6px;font-style:normal}
+  .scope-head .ch i::before{content:"";width:10px;height:2px;border-radius:1px}
+  .scope-head .ch .c1::before{background:var(--ch1);box-shadow:0 0 6px var(--ch1)}
+  .scope-head .ch .c2::before{background:var(--ch2);box-shadow:0 0 6px var(--ch2)}
+  .scope svg{width:100%;height:auto;display:block}
+  .draw{stroke-dasharray:1200;stroke-dashoffset:1200;animation:draw 3.2s cubic-bezier(.6,.05,.3,1) .3s forwards}
+  .draw2{stroke-dasharray:1200;stroke-dashoffset:1200;animation:draw 3.6s cubic-bezier(.6,.05,.3,1) .8s forwards}
+  @keyframes draw{to{stroke-dashoffset:0}}
+
+  /* instrument readouts */
+  .readouts{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:64px;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--panel)}
+  .readout{padding:24px 26px;border-right:1px solid var(--rule)}
+  .readout:last-child{border-right:none}
+  .readout .val{font-family:'IBM Plex Mono',monospace;font-size:2rem;font-weight:600;color:var(--ch1);line-height:1}
+  .readout .val .unit{font-size:1rem;color:var(--mute);margin-left:4px}
+  .readout .lab{font-family:'IBM Plex Mono',monospace;font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);margin-top:10px}
+  .readout .note{font-size:.84rem;color:#B5B1A6;margin-top:8px;font-weight:300}
+
+  /* ---------- section frame ---------- */
+  section{padding:84px 0;border-bottom:1px solid var(--rule)}
+  .sec-head{display:flex;align-items:baseline;gap:18px;margin-bottom:14px}
+  .sec-num{font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--ch2);letter-spacing:.1em;white-space:nowrap}
+  .sec-head h2{font-size:clamp(1.7rem,3.4vw,2.5rem);margin:0}
+  .sec-sub{color:var(--mute);max-width:62ch;margin:0 0 40px;font-size:1.05rem}
+
+  /* ---------- contract pipeline (mental model) ---------- */
+  .pipeline{display:flex;align-items:stretch;gap:0;flex-wrap:wrap;border:1px solid var(--rule);border-radius:8px;overflow:hidden;background:var(--panel)}
+  .pipe-node{flex:1;min-width:150px;padding:22px 20px;border-right:1px solid var(--rule);position:relative}
+  .pipe-node:last-child{border-right:none}
+  .pipe-node .pn-tag{font-family:'IBM Plex Mono',monospace;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ch1)}
+  .pipe-node .pn-name{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:1.02rem;margin:8px 0 4px}
+  .pipe-node .pn-desc{font-size:.82rem;color:var(--mute);line-height:1.5}
+  .pipe-node:not(:last-child)::after{
+    content:"›";position:absolute;right:-8px;top:50%;transform:translateY(-50%);
+    color:var(--ch2);font-size:1.4rem;z-index:2;background:var(--ink);width:16px;text-align:center;
+  }
+
+  /* ---------- mode tabs ---------- */
+  .tabs{display:inline-flex;background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:5px;margin-bottom:32px}
+  .tab{font-family:'IBM Plex Mono',monospace;font-size:.85rem;color:var(--mute);padding:9px 22px;border-radius:5px;cursor:pointer;border:none;background:transparent;transition:all .2s;letter-spacing:.04em}
+  .tab.active{background:var(--ch1-dim);color:var(--ch1)}
+  .tab.active.t2{background:var(--ch2-dim);color:var(--ch2)}
+  .tab:focus-visible{outline:2px solid var(--ch2);outline-offset:2px}
+  .panel-card{display:none}
+  .panel-card.active{display:block;animation:fade .4s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+  /* ---------- flow diagram ---------- */
+  .flow-head{display:flex;align-items:center;gap:14px;margin-bottom:24px;flex-wrap:wrap}
+  .flow-badge{font-family:'IBM Plex Mono',monospace;font-size:.74rem;padding:5px 12px;border-radius:20px;border:1px solid var(--ch1);color:var(--ch1);letter-spacing:.06em}
+  .flow-badge.t2{border-color:var(--ch2);color:var(--ch2)}
+  .flow-title{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:1.15rem}
+  .flow{display:flex;flex-wrap:wrap;gap:0;align-items:stretch}
+  .step{
+    flex:1;min-width:140px;
+    background:var(--panel);border:1px solid var(--rule);border-radius:7px;
+    padding:16px 14px;position:relative;margin:0 14px 14px 0;
+    transition:border-color .25s,transform .25s;
+  }
+  .step:hover{border-color:var(--ch1);transform:translateY(-3px)}
+  .flow.t2 .step:hover{border-color:var(--ch2)}
+  .step .s-num{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--mute);letter-spacing:.1em}
+  .step .s-name{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:.96rem;margin:6px 0 8px;color:var(--bone)}
+  .step .s-file{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--ch1);margin-bottom:8px;word-break:break-all}
+  .flow.t2 .step .s-file{color:var(--ch2)}
+  .step .s-desc{font-size:.8rem;color:#ACAAA0;line-height:1.5}
+  /* horizontal arrow connector */
+  .step:not(:last-child)::after{
+    content:"→";position:absolute;right:-17px;top:50%;transform:translateY(-50%);
+    color:var(--rule);font-size:1.1rem;font-weight:600;z-index:2;
+  }
+  .loop-note{
+    margin-top:8px;padding:14px 18px;border:1px dashed var(--ch1);border-radius:7px;
+    background:var(--ch1-dim);font-size:.86rem;color:#D8D3C7;
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .loop-note.t2{border-color:var(--ch2);background:var(--ch2-dim)}
+  .loop-note .lp-tag{color:var(--ch1);font-weight:600}
+  .loop-note.t2 .lp-tag{color:var(--ch2)}
+
+  .no-state{
+    margin-top:14px;display:flex;gap:10px;align-items:flex-start;
+    padding:14px 18px;border-left:3px solid var(--bad);background:rgba(224,106,90,.07);border-radius:0 7px 7px 0;
+    font-size:.86rem;color:#D8D3C7;
+  }
+  .no-state .x{color:var(--bad);font-weight:700;font-family:'IBM Plex Mono',monospace}
+
+  /* ---------- multi-corner aggregation ---------- */
+  .agg-wrap{display:grid;grid-template-columns:1fr;gap:28px}
+  .agg-diagram{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:36px 28px}
+  .agg-row{display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap}
+  .agg-core{
+    text-align:center;padding:18px 26px;border:1px solid var(--ch1);border-radius:8px;
+    background:var(--ch1-dim);font-family:'IBM Plex Mono',monospace;font-size:.82rem;color:var(--bone);
+    min-width:180px;
+  }
+  .agg-core b{color:var(--ch1);display:block;font-size:.88rem;margin-bottom:4px}
+  .agg-children{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+  .agg-child{padding:12px 16px;border:1px solid var(--rule);border-radius:6px;background:var(--panel-2);font-family:'IBM Plex Mono',monospace;font-size:.76rem;color:#ACAAA0;text-align:center;min-width:96px}
+  .agg-child b{display:block;color:var(--ch2);font-size:.82rem;margin-bottom:3px}
+  .agg-arrow{color:var(--ch2);font-size:1.4rem;font-family:'IBM Plex Mono',monospace}
+  .agg-caption{text-align:center;color:var(--mute);font-size:.9rem;margin-top:22px;font-family:'IBM Plex Mono',monospace}
+
+  /* ---------- strategy table ---------- */
+  .strat-table{width:100%;border-collapse:collapse;font-size:.92rem}
+  .strat-table th,.strat-table td{text-align:left;padding:16px 18px;border-bottom:1px solid var(--rule);vertical-align:top}
+  .strat-table th{font-family:'IBM Plex Mono',monospace;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);font-weight:500}
+  .strat-table td .st-name{font-family:'IBM Plex Mono',monospace;color:var(--ch1);font-weight:600;font-size:.88rem}
+  .strat-table tr:hover td{background:rgba(245,165,36,.03)}
+  .st-good{color:#7FB069}.st-bad{color:var(--mute)}
+  .backend{font-family:'IBM Plex Mono',monospace;font-size:.74rem;color:var(--ch2);display:block;margin-top:4px}
+
+  /* ---------- local vs remote ---------- */
+  .lr-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .lr-card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:28px}
+  .lr-card h3{margin:0 0 6px;font-size:1.2rem;display:flex;align-items:center;gap:10px}
+  .lr-card .lr-icon{width:14px;height:14px;border-radius:50%;display:inline-block}
+  .lr-card.local .lr-icon{background:var(--ch1);box-shadow:0 0 10px var(--ch1)}
+  .lr-card.remote .lr-icon{background:var(--ch2);box-shadow:0 0 10px var(--ch2)}
+  .lr-card .lr-sub{color:var(--mute);font-family:'IBM Plex Mono',monospace;font-size:.76rem;margin:0 0 18px}
+  .lr-card ul{list-style:none;padding:0;margin:0}
+  .lr-card li{padding:8px 0 8px 22px;position:relative;font-size:.9rem;color:#C7C3B8;border-bottom:1px solid var(--grid)}
+  .lr-card li:last-child{border-bottom:none}
+  .lr-card li::before{content:"›";position:absolute;left:0;color:var(--ch1);font-family:'IBM Plex Mono',monospace}
+  .lr-card.remote li::before{color:var(--ch2)}
+  .lr-cli{margin-top:18px;font-family:'IBM Plex Mono',monospace;font-size:.76rem;background:#090E12;border:1px solid var(--rule);border-radius:6px;padding:12px 14px;color:#9FB3BB;overflow-x:auto;white-space:nowrap}
+  .lr-cli .flag{color:var(--ch1)}
+  .lr-cli .path{color:var(--bone)}
+
+  /* ---------- optimizer inner loop ---------- */
+  .loop-wrap{display:flex;flex-direction:column;gap:18px}
+  .loop-phase{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:26px 28px}
+  .phase-tag{font-family:'IBM Plex Mono',monospace;font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;color:var(--ch1);margin-bottom:14px;display:flex;align-items:center;gap:10px}
+  .phase-tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ch1);box-shadow:0 0 8px var(--ch1)}
+  .phase-main .phase-tag{color:var(--ch2)}
+  .phase-main .phase-tag::before{background:var(--ch2);box-shadow:0 0 8px var(--ch2)}
+  .phase-explain{font-size:.95rem;color:#C7C3B8;max-width:72ch;margin:0 0 16px}
+  .init-modes{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 0}
+  .init-modes .im{font-family:'IBM Plex Mono',monospace;font-size:.78rem;padding:6px 14px;border-radius:20px;border:1px solid var(--rule);color:#ACAAA0}
+  .init-modes .im.default{border-color:var(--ch1);color:var(--ch1);background:var(--ch1-dim)}
+  .init-modes .im .tag{font-size:.64rem;color:var(--mute);margin-left:6px;letter-spacing:.06em}
+
+  /* init source confluence (warm-start + sampling) */
+  .init-sources{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:10px}
+  .init-src{padding:18px 20px;border:1px solid var(--rule);border-radius:7px;background:var(--panel-2)}
+  .init-src.warm{border-style:dashed;border-color:var(--ch1);background:rgba(245,165,36,.05)}
+  .is-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:13px;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:.98rem;color:var(--bone)}
+  .is-opt{font-family:'IBM Plex Mono',monospace;font-size:.64rem;padding:3px 9px;border-radius:20px;border:1px solid var(--ch1);color:var(--ch1);letter-spacing:.06em;font-weight:500}
+  .is-backend{font-family:'IBM Plex Mono',monospace;font-size:.64rem;color:var(--ch2);border:1px solid var(--ch2);padding:3px 9px;border-radius:20px;font-weight:500}
+  .is-chain{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .is-chain+.is-chain{margin-top:8px}
+  .is-pill{font-family:'IBM Plex Mono',monospace;font-size:.74rem;padding:6px 11px;background:var(--panel);border:1px solid var(--rule);border-radius:5px;color:#C7C3B8}
+  .init-src.warm .is-pill{border-color:rgba(245,165,36,.3)}
+  .is-arr{color:var(--ch1);font-family:'IBM Plex Mono',monospace;font-size:.9rem}
+  .is-foot{margin-top:12px;font-family:'IBM Plex Mono',monospace;font-size:.7rem;color:var(--mute);line-height:1.6}
+  .init-merge{margin-top:16px;text-align:center;padding:12px 16px;border:1px dashed var(--ch2);border-radius:7px;background:rgba(70,185,176,.06);font-family:'IBM Plex Mono',monospace;font-size:.8rem;color:#C7C3B8}
+  .init-merge b{color:var(--ch2)}
+
+  /* shared memory pool */
+  .memory-pool{
+    padding:18px 26px;border:1px solid var(--ch1);border-radius:8px;
+    background:linear-gradient(90deg,var(--ch1-dim),rgba(70,185,176,.08),var(--ch1-dim));
+    font-family:'IBM Plex Mono',monospace;font-size:.84rem;text-align:center;color:var(--bone);
+    position:relative;
+  }
+  .memory-pool::before{content:"◷";position:absolute;left:18px;top:50%;transform:translateY(-50%);color:var(--ch1);font-size:1.1rem;animation:spin 6s linear infinite}
+  @keyframes spin{to{transform:translateY(-50%) rotate(360deg)}}
+  .memory-pool .mp-label{color:var(--ch1);font-weight:600;letter-spacing:.04em}
+  .memory-pool .mp-sub{display:block;color:var(--mute);font-size:.74rem;margin-top:5px;letter-spacing:.02em;font-weight:300}
+
+  /* main cycle */
+  .cycle{display:flex;flex-wrap:wrap;gap:0;position:relative;margin-top:6px}
+  .cyc-node{
+    flex:1;min-width:128px;background:var(--panel-2);border:1px solid var(--rule);border-radius:7px;
+    padding:14px 12px;margin:0 12px 14px 0;position:relative;transition:border-color .25s,transform .25s;
+  }
+  .cyc-node:hover{border-color:var(--ch2);transform:translateY(-3px)}
+  .cyc-node .cn-num{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--ch2)}
+  .cyc-node .cn-name{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:.9rem;margin:5px 0 6px}
+  .cyc-node .cn-file{font-family:'IBM Plex Mono',monospace;font-size:.68rem;color:var(--mute);word-break:break-word;line-height:1.4}
+  .cyc-node:not(:last-child)::after{content:"→";position:absolute;right:-15px;top:50%;transform:translateY(-50%);color:var(--rule);font-weight:600;font-size:1.05rem}
+
+  /* the signature feedback arc */
+  .feedback{margin-top:4px;position:relative;height:56px}
+  .feedback svg{position:absolute;inset:0;width:100%;height:100%}
+  .feedback .fb-label{
+    position:absolute;left:50%;top:54%;transform:translate(-50%,-50%);
+    font-family:'IBM Plex Mono',monospace;font-size:.78rem;color:var(--ch1);
+    background:var(--ink);padding:4px 16px;border:1px solid var(--ch1);border-radius:20px;white-space:nowrap;
+  }
+  .stop-cond{
+    margin-top:10px;padding:13px 18px;border-left:3px solid var(--bad);background:rgba(224,106,90,.07);
+    border-radius:0 6px 6px 0;font-size:.84rem;color:#D8D3C7;font-family:'IBM Plex Mono',monospace;
+  }
+  .stop-cond b{color:var(--bad)}
+
+  /* ---------- code structure map ---------- */
+  .struct-note{color:var(--mute);font-size:.9rem;margin:0 0 24px;font-family:'IBM Plex Mono',monospace}
+  .struct{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+  .mod-group{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:20px;transition:border-color .25s}
+  .mod-group:hover{border-color:var(--ch2)}
+  .mod-group .mg-tag{font-family:'IBM Plex Mono',monospace;font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ch2)}
+  .mod-group .mg-name{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:1.02rem;margin:6px 0 12px}
+  .mod-group .mg-files{font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:#9AA6AC;line-height:1.85;word-break:break-word}
+  .mod-group .mg-files span{display:inline-block;background:var(--panel-2);padding:1px 6px;border-radius:3px;margin:0 2px 3px 0;border:1px solid var(--grid)}
+
+  /* ---------- graphify provenance ---------- */
+  .provenance{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:24px 28px;margin-top:48px}
+  .provenance .pv-head{font-family:'IBM Plex Mono',monospace;font-size:.74rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ch1);margin-bottom:10px}
+  .provenance .pv-body{color:#ACAAA0;font-size:.9rem;margin:0}
+  .provenance .pv-stats{display:flex;gap:28px;margin-top:14px;flex-wrap:wrap;font-family:'IBM Plex Mono',monospace;font-size:.8rem}
+  .provenance .pv-stats b{color:var(--ch2);font-weight:600}
+
+  footer{padding:48px 0 64px;text-align:center;color:var(--mute);font-family:'IBM Plex Mono',monospace;font-size:.78rem;letter-spacing:.05em}
+  footer a{color:var(--mute)}footer a:hover{color:var(--ch1)}
+
+  /* ---------- responsive ---------- */
+  @media(max-width:860px){
+    .hero-grid{grid-template-columns:1fr;gap:36px}
+    .hero{padding:64px 0 40px}
+    .readouts{grid-template-columns:1fr}
+    .readout{border-right:none;border-bottom:1px solid var(--rule)}
+    .readout:last-child{border-bottom:none}
+    .lr-grid{grid-template-columns:1fr}
+    .pipe-node{flex:1 1 100%;border-right:none;border-bottom:1px solid var(--rule)}
+    .pipe-node:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-12px;transform:translateX(50%)}
+    .step{flex:1 1 100%;margin:0 0 28px 0}
+    .step:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-20px;transform:translateX(50%)}
+    .cyc-node{flex:1 1 100%;margin:0 0 24px 0}
+    .cyc-node:not(:last-child)::after{content:"↓";right:50%;top:auto;bottom:-18px;transform:translateX(50%);font-size:.9rem}
+    .feedback{display:none}
+    .init-sources{grid-template-columns:1fr}
+    section{padding:56px 0}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .draw,.draw2{animation:none;stroke-dashoffset:0}
+    .panel-card.active{animation:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+<main>
+
+  <!-- ===================== HERO ===================== -->
+  <header class="hero">
+    <p class="eyebrow">IC Auto Opt Workflow · v0.1.9 · 开源讲解</p>
+    <div class="hero-grid">
+      <div>
+        <h1><span class="thin">需求驱动的</span><br><span class="accent">IC 优化</span>工作流</h1>
+        <p class="lede">用一个 <strong>opt_requirement.md</strong> 描述电路、指标、搜索空间与工艺角，<strong>ic-opt</strong> CLI 自动校验合同、编排 Spectre/OCEAN 仿真、运行优化器，并产出可审计的报告与产物。</p>
+        <div class="meta-row">
+          <span><i class="dot amber"></i>optimize / fix_run 两种模式</span>
+          <span><i class="dot"></i>local / remote 两种执行位置</span>
+          <span><i class="dot amber"></i>3 种生产级优化策略</span>
+        </div>
+      </div>
+
+      <!-- signature: convergence waveform -->
+      <div class="scope" aria-hidden="true">
+        <div class="scope-head">
+          <span>OPTIMIZER · CONVERGENCE</span>
+          <span class="ch"><i class="c1">objective</i><i class="c2">best feasible</i></span>
+        </div>
+        <svg viewBox="0 0 400 120" preserveAspectRatio="none">
+          <!-- grid -->
+          <g stroke="#1A272E" stroke-width="1">
+            <line x1="0" y1="30" x2="400" y2="30"/><line x1="0" y1="60" x2="400" y2="60"/><line x1="0" y1="90" x2="400" y2="90"/>
+            <line x1="100" y1="0" x2="100" y2="120"/><line x1="200" y1="0" x2="200" y2="120"/><line x1="300" y1="0" x2="300" y2="120"/>
+          </g>
+          <!-- objective trace (CH1 amber): oscillating descent then convergence -->
+          <path class="draw" fill="none" stroke="#F5A524" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+            d="M0,18 L14,16 L26,38 L40,30 L54,52 L68,44 L82,66 L96,58 L110,76 L124,70 L138,82 L152,78 L166,86 L180,83 L194,88 L208,86 L222,90 L236,88 L250,92 L264,90 L278,94 L292,92 L306,96 L320,94 L334,97 L348,95 L362,97 L376,95 L390,97 L400,96"/>
+          <!-- best-feasible trace (CH2 cyan): monotonic best-so-far -->
+          <path class="draw2" fill="none" stroke="#46B9B0" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="3 3"
+            d="M0,18 L40,16 L68,30 L96,30 L124,44 L152,58 L180,70 L208,78 L236,84 L264,88 L300,92 L340,94 L400,95"/>
+        </svg>
+      </div>
+    </div>
+
+    <div class="readouts">
+      <div class="readout">
+        <div class="val">2<span class="unit">modes</span></div>
+        <div class="lab">Workflow Modes</div>
+        <div class="note">optimize 搜索最优候选 · fix_run 跑固定点表征</div>
+      </div>
+      <div class="readout">
+        <div class="val">3<span class="unit">strategies</span></div>
+        <div class="lab">Optimizer Strategies</div>
+        <div class="note">OpenBox GP+EIC · PRF+EIC · native TuRBO</div>
+      </div>
+      <div class="readout">
+        <div class="val">2<span class="unit">sites</span></div>
+        <div class="lab">Execution Sites</div>
+        <div class="note">本地同机 · SSH 远程 EDA 服务器</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================== MENTAL MODEL ===================== -->
+  <section id="model">
+    <div class="sec-head"><span class="sec-num">01 / 心智模型</span><h2>一份合同，驱动整条流水线</h2></div>
+    <p class="sec-sub">整个产品建立在一个核心理念上：<strong style="color:var(--bone)">文件即合同</strong>。用户不点按钮、不填表单，而是把电路意图写进一个 markdown 文件；CLI 把它编译成可执行的仿真合同，再回流成可审计的产物。</p>
+
+    <div class="pipeline">
+      <div class="pipe-node">
+        <div class="pn-tag">用户拥有</div>
+        <div class="pn-name">opt_requirement.md</div>
+        <div class="pn-desc">电路、指标、变量、约束、目标、Spectre 资源、工艺角</div>
+      </div>
+      <div class="pipe-node">
+        <div class="pn-tag">产品入口</div>
+        <div class="pn-name">ic-opt CLI</div>
+        <div class="pn-desc">解析需求 → 编译合同 → 校验就绪 → 编排执行</div>
+      </div>
+      <div class="pipe-node">
+        <div class="pn-tag">执行端</div>
+        <div class="pn-name">Spectre / OCEAN + 优化器</div>
+        <div class="pn-desc">本地或 SSH 远程跑仿真，OpenBox/TuRBO 建议候选</div>
+      </div>
+      <div class="pipe-node">
+        <div class="pn-tag">回流</div>
+        <div class="pn-name">reports/ + runs/</div>
+        <div class="pn-desc">JSON/JSONL 事实来源 + HTML 阅读报告 + child manifests</div>
+      </div>
+    </div>
+    <p style="margin-top:22px;font-family:'IBM Plex Mono',monospace;font-size:.82rem;color:var(--mute)">验收不看退出码 —— 看产物文件。</p>
+  </section>
+
+  <!-- ===================== MODE WORKFLOWS ===================== -->
+  <section id="modes">
+    <div class="sec-head"><span class="sec-num">02 / 模式工作流</span><h2>两种模式，各自怎么跑</h2></div>
+    <p class="sec-sub">模式由 <code>opt_requirement.md</code> 里的 <code>Workflow.mode</code> 决定，没有单独的命令行开关。下图是两种模式从需求到报告的完整链路，以及每个阶段的代码落点。</p>
+
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-tab="opt" role="tab" aria-selected="true">optimize 模式</button>
+      <button class="tab" data-tab="fix" role="tab" aria-selected="false">fix_run 模式</button>
+    </div>
+
+    <!-- OPTIMIZE FLOW -->
+    <div class="panel-card active" id="opt">
+      <div class="flow">
+        <div class="step">
+          <div class="s-num">01</div>
+          <div class="s-name">编写需求</div>
+          <div class="s-file">opt_requirement.md</div>
+          <div class="s-desc">变量与范围、OCEAN 指标、约束、目标、Spectre 设置、优化器策略、工艺角</div>
+        </div>
+        <div class="step">
+          <div class="s-num">02</div>
+          <div class="s-name">解析合同</div>
+          <div class="s-file">requirement_intake.py<br>→ ContractBundle</div>
+          <div class="s-desc">把 markdown 渲染成结构化配置合同，校验语义</div>
+        </div>
+        <div class="step">
+          <div class="s-num">03</div>
+          <div class="s-name">体检就绪</div>
+          <div class="s-file">product_doctor.py<br>license_probe.py</div>
+          <div class="s-desc">doctor 体检 + Spectre 许可探测 + 工具链环境检查</div>
+        </div>
+        <div class="step">
+          <div class="s-num">04</div>
+          <div class="s-name">准备运行</div>
+          <div class="s-file">real_run.py<br>package.py</div>
+          <div class="s-desc">渲染网表、生成配置、打包 execution package</div>
+        </div>
+        <div class="step">
+          <div class="s-num">05</div>
+          <div class="s-name">优化循环</div>
+          <div class="s-file">openbox_backend.py<br>native_turbo.py</div>
+          <div class="s-desc">后端建议候选 → 渲染 child → 仿真 → 聚合 observation</div>
+        </div>
+        <div class="step">
+          <div class="s-num">06</div>
+          <div class="s-name">收敛决策</div>
+          <div class="s-file">optimizer_decision.py<br>optimizer_completion.py</div>
+          <div class="s-desc">停止判定、验收、continuation 预算追加</div>
+        </div>
+        <div class="step">
+          <div class="s-num">07</div>
+          <div class="s-name">审计报告</div>
+          <div class="s-file">optimizer_insights.py<br>optimizer_html_report.py</div>
+          <div class="s-desc">run_report · insight.html · decision.md · evaluations.jsonl</div>
+        </div>
+      </div>
+      <div class="loop-note">
+        <span class="lp-tag">⟲ LOOP</span> &nbsp; 步骤 05 是核心循环：每个候选参数先跑完所有 testbench/corner child，聚合成<strong style="color:var(--bone)">一条 observation</strong>，再送回优化器生成下一批候选，直到预算耗尽或收敛。
+      </div>
+    </div>
+
+    <!-- FIX_RUN FLOW -->
+    <div class="panel-card" id="fix">
+      <div class="flow t2">
+        <div class="step">
+          <div class="s-num">01</div>
+          <div class="s-name">编写需求</div>
+          <div class="s-file">mode: fix_run</div>
+          <div class="s-desc">Fixed Points 固定点 + Waveform Exports 波形导出 + 工艺角</div>
+        </div>
+        <div class="step">
+          <div class="s-num">02</div>
+          <div class="s-name">解析合同</div>
+          <div class="s-file">requirement_intake.py<br>fix_run_models.py</div>
+          <div class="s-desc">按 fix-run 形态解析，不渲染优化器配置</div>
+        </div>
+        <div class="step">
+          <div class="s-num">03</div>
+          <div class="s-name">体检就绪</div>
+          <div class="s-file">product_doctor.py<br>license_probe.py</div>
+          <div class="s-desc">doctor 体检 + 许可探测 + 工具链检查</div>
+        </div>
+        <div class="step">
+          <div class="s-num">04</div>
+          <div class="s-name">遍历固定点</div>
+          <div class="s-file">fix_run_flow.py</div>
+          <div class="s-desc">多个 fixed point 当前 release 顺序执行</div>
+        </div>
+        <div class="step">
+          <div class="s-num">05</div>
+          <div class="s-name">child 并发仿真</div>
+          <div class="s-file">parallel_jobs<br>multi_testbench_aggregation.py</div>
+          <div class="s-desc">一个固定点的 testbench/corner child 并发跑 Spectre/OCEAN，收集 metric + waveform CSV</div>
+        </div>
+        <div class="step">
+          <div class="s-num">06</div>
+          <div class="s-name">表征报告</div>
+          <div class="s-file">fix_run_report.json</div>
+          <div class="s-desc">child manifests + waveform CSV，作为表征证据</div>
+        </div>
+      </div>
+      <div class="no-state">
+        <span class="x">✕</span>
+        <span><strong style="color:var(--bone)">fix_run 不创建优化器状态</strong> —— 没有 <code>state/optimizer_state.json</code>，没有 <code>optimizer_decision_report.md</code>，不进入候选建议循环。它只记录每个固定点在各 child 上的仿真、metric 与波形导出结果。</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== OPTIMIZER INNER LOOP ===================== -->
+  <section id="loop">
+    <div class="sec-head"><span class="sec-num">03 / 优化器内部循环</span><h2>从随机暖身，到模型驱动</h2></div>
+    <p class="sec-sub">optimize 模式里"优化循环"那一步的放大。优化器不是一开始就聪明——先做初始采样建立参考，攒够 observation 后才切到代理模型驱动的闭环；每一轮仿真结果都回流成下一轮建议的依据。</p>
+
+    <div class="loop-wrap">
+      <!-- 阶段 1: 初始化采样 -->
+      <div class="loop-phase phase-init">
+        <div class="phase-tag">阶段 1 · 初始化采样 Initial Design</div>
+        <p class="phase-explain">初始 observation 来自<strong style="color:var(--bone)">两个来源汇流</strong>——可选的历史暖启动（把上一轮同电路的经验预载进来），加上 sobol/random 补足采样。两者合并成初始采样队列，跑完仿真后建立第一份 observation 历史，作为后续模型学习的"教材"。</p>
+        <div class="init-sources">
+          <div class="init-src warm">
+            <div class="is-head"><span class="is-opt">可选</span>History Warm-start<span class="is-backend">仅 OpenBox</span></div>
+            <div class="is-chain">
+              <span class="is-pill">旧项目 raw metrics</span>
+              <span class="is-arr">→</span>
+              <span class="is-pill">按当前 objective / constraints 重算</span>
+            </div>
+            <div class="is-chain">
+              <span class="is-pill">提取初始候选配置</span>
+            </div>
+            <div class="is-foot">initial_configurations_from_history（有约束 · IC 常见）<br>transfer_learning_history（无约束单目标）<br>新旧变量名必须完全一致 · 不复用旧 objective</div>
+          </div>
+          <div class="init-src">
+            <div class="is-head">sobol / random 补足采样</div>
+            <div class="is-chain">
+              <span class="is-pill">变量空间撒点</span>
+              <span class="is-arr">→</span>
+              <span class="is-pill">补足到 initial_trials ≈ 2×变量数</span>
+            </div>
+            <div class="is-foot">sobol（默认）· latin_hypercube · random</div>
+          </div>
+        </div>
+        <div class="init-merge"><b>⊕ 合并</b> 成初始采样队列 &nbsp;→&nbsp; 批量仿真 &nbsp;→&nbsp; 初始 observation 历史</div>
+      </div>
+
+      <!-- 共享记忆池 -->
+      <div class="memory-pool">
+        <span class="mp-label">optimizer history · state/optimizer_state.json + ledger/</span>
+        <span class="mp-sub">两个阶段都往里写 observation；主循环从这里读取数据、拟合模型</span>
+      </div>
+
+      <!-- 阶段 2: 主循环 -->
+      <div class="loop-phase phase-main">
+        <div class="phase-tag">阶段 2 · 模型驱动主循环</div>
+        <p class="phase-explain">初始 observation 攒够后进入闭环：代理模型拟合已有数据，采集函数据此建议下一批候选；候选跑完仿真，新 observation 回流，模型更新——循环往复，直到预算耗尽或收敛。</p>
+        <div class="cycle">
+          <div class="cyc-node"><div class="cn-num">①</div><div class="cn-name">拟合代理模型</div><div class="cn-file">GP / PRF surrogate</div></div>
+          <div class="cyc-node"><div class="cn-num">②</div><div class="cn-name">采集函数建议候选</div><div class="cn-file">EIC acquisition</div></div>
+          <div class="cyc-node"><div class="cn-num">③</div><div class="cn-name">渲染 child</div><div class="cn-file">testbench × corner</div></div>
+          <div class="cyc-node"><div class="cn-num">④</div><div class="cn-name">Spectre / OCEAN 仿真</div><div class="cn-file">execution adapter</div></div>
+          <div class="cyc-node"><div class="cn-num">⑤</div><div class="cn-name">聚合成一条 observation</div><div class="cn-file">worst_case · all_corners</div></div>
+          <div class="cyc-node"><div class="cn-num">⑥</div><div class="cn-name">回流 history</div><div class="cn-file">record_real_result()</div></div>
+        </div>
+        <div class="feedback" aria-hidden="true">
+          <svg viewBox="0 0 100 56" preserveAspectRatio="none">
+            <defs><marker id="fbarrow" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 Z" fill="#F5A524"/></marker></defs>
+            <path d="M 95 9 C 95 52, 5 52, 5 9" fill="none" stroke="#F5A524" stroke-width="0.5" stroke-dasharray="2 1.5" marker-end="url(#fbarrow)"/>
+          </svg>
+          <span class="fb-label">↻ 新 observation 回流 · 模型重新拟合</span>
+        </div>
+        <div class="stop-cond"><b>停止条件 ▸</b> &nbsp;current_evaluations ≥ max_evaluations　·　或 completion 判定已收敛 / 无可行候选</div>
+      </div>
+    </div>
+
+    <div class="provenance" style="margin-top:34px">
+      <div class="pv-head">⚙ 代码落点</div>
+      <p class="pv-body">单次循环由 <code>run_single_optimizer_cycle()</code> 编排：<code>suggest_candidate_request</code>（建议）→ <code>prepare_candidate_real_run</code>（打包）→ adapter 仿真 → <code>check_real_run</code> / <code>check_metric_results</code>（校验）→ <code>record_real_result</code>（回流 ledger/state）。OpenBox 批量求值在 <code>_run_openbox_batches</code> / <code>BatchEvaluator</code>；native TuRBO 走 <code>NativeTurboBatchCandidate</code>。初始采样数由 <code>_resolve_initial_trials</code> 解析（auto = 2×变量数）。历史暖启动由 <code>build_warm_start_openbox_adapter</code> 把旧项目 raw metrics 重算后注入 OpenBox 初始配置队列（仅 OpenBox；native TuRBO 不消费）。</p>
+    </div>
+  </section>
+
+  <!-- ===================== MULTI-CORNER ===================== -->
+  <section id="corner">
+    <div class="sec-head"><span class="sec-num">04 / 多角聚合</span><h2>一个候选，多条曲线，一条观测</h2></div>
+    <p class="sec-sub">多工艺角（tt/ss/ff）和多 testbench 的核心机制：优化器不为每个角维护独立历史。每个候选点跑完所有 testbench×corner 组合，<strong style="color:var(--bone)">聚合成一条 observation</strong> 再喂给优化器。</p>
+
+    <div class="agg-diagram">
+      <div class="agg-row">
+        <div class="agg-core"><b>candidate params</b>(W, L, VB_LO …)</div>
+        <span class="agg-arrow">→</span>
+        <div class="agg-children">
+          <div class="agg-child"><b>tb=CG_NF</b>corner=tt</div>
+          <div class="agg-child"><b>tb=CG_NF</b>corner=ss</div>
+          <div class="agg-child"><b>tb=CG_NF</b>corner=ff</div>
+          <div class="agg-child"><b>tb=IIP3</b>corner=tt</div>
+          <div class="agg-child"><b>tb=P1dB</b>corner=ss</div>
+        </div>
+      </div>
+      <div style="text-align:center;margin:22px 0"><span class="agg-arrow">↓</span> <span style="color:var(--mute);font-family:'IBM Plex Mono',monospace;font-size:.82rem;margin-left:10px">各跑 Spectre/OCEAN · 收集 metric 与状态</span></div>
+      <div class="agg-row">
+        <div class="agg-core" style="border-color:var(--ch2);background:var(--ch2-dim)"><b style="color:var(--ch2)">parent aggregate</b>worst_case objective · all_corners 约束</div>
+        <span class="agg-arrow">→</span>
+        <div class="agg-core"><b>one observation</b>→ optimizer history</div>
+      </div>
+      <p class="agg-caption">objective_policy: worst_case · constraint_policy: all_corners</p>
+    </div>
+  </section>
+
+  <!-- ===================== STRATEGIES ===================== -->
+  <section id="strategy">
+    <div class="sec-head"><span class="sec-num">05 / 策略选择</span><h2>三种生产级优化器</h2></div>
+    <p class="sec-sub">三者是面向用户的并列选择。OpenBox GP+EIC 和 PRF+EIC 走 OpenBox 后端，TuRBO 走原生 TuRBO 后端——但这个后端细节不应改变用户怎么选策略。</p>
+
+    <div style="overflow-x:auto">
+    <table class="strat-table">
+      <thead>
+        <tr><th>策略</th><th>适用场景</th><th>避免场景</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="st-name">openbox_gp_eic</span><span class="backend">backend: OpenBox · GP 代理 + EIC 采集</span></td>
+          <td><span class="st-good">●</span> 平滑、中低维空间，GP 代理合理时</td>
+          <td><span class="st-bad">○</span> 大量粗糙整数变量、频繁仿真失败</td>
+        </tr>
+        <tr>
+          <td><span class="st-name">openbox_prf_eic</span><span class="backend">backend: OpenBox · PRF 代理</span></td>
+          <td><span class="st-good">●</span> 粗糙步长、整数密集、噪声或失败多的空间</td>
+          <td><span class="st-bad">○</span> 极平滑连续空间（GP 明显更优）</td>
+        </tr>
+        <tr>
+          <td><span class="st-name">turbo_trust_region</span><span class="backend">backend: native TuRBO · 信赖域</span></td>
+          <td><span class="st-good">●</span> 合法步长足够细（约 0.1u），候选吸附代价小</td>
+          <td><span class="st-bad">○</span> 粗糙指头数网格、类别选择、大量重复吸附候选</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+    <p style="margin-top:16px;font-family:'IBM Plex Mono',monospace;font-size:.8rem;color:var(--mute)"><span style="color:var(--ch1)">random_baseline</span> 仅用于诊断仿真链路与衡量优化器是否带来增益，不是生产策略。</p>
+  </section>
+
+  <!-- ===================== LOCAL vs REMOTE ===================== -->
+  <section id="site">
+    <div class="sec-head"><span class="sec-num">06 / 执行位置</span><h2>本地同机，还是 SSH 远程</h2></div>
+    <p class="sec-sub">两种位置的选择，取决于你方不方便在 EDA 服务器上直接装 Python 环境。</p>
+
+    <div class="lr-grid">
+      <div class="lr-card local">
+        <h3><span class="lr-icon"></span>Local 本地模式</h3>
+        <p class="lr-sub">控制端与仿真端 = 同一台 Linux 机器</p>
+        <ul>
+          <li>同一台机器同时承载 Python 环境、Cadence/Spectre/OCEAN、PDK 与 license</li>
+          <li>项目目录、网表、产物都在本地</li>
+          <li>无 SSH 往返，延迟最低</li>
+        </ul>
+        <div class="lr-cli"><span class="flag">ic-opt</span> <span class="path">/path/to/project</span> --real</div>
+      </div>
+      <div class="lr-card remote">
+        <h3><span class="lr-icon"></span>Remote 远程模式</h3>
+        <p class="lr-sub">控制端（macOS/WSL/Linux）+ SSH → 远端 EDA 服务器</p>
+        <ul>
+          <li>Python workflow 跑在控制端，Spectre/OCEAN 跑在远端</li>
+          <li>读远端需求 → 下载网表到 <code>~/.ic-opt/remote_runs</code> 缓存</li>
+          <li>每个 child 上传远端执行 → 下载结果 → 回写报告</li>
+        </ul>
+        <div class="lr-cli"><span class="flag">ic-opt --ssh-profile</span> eda-lab <span class="path">/remote/project</span> --real</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== CODE STRUCTURE ===================== -->
+  <section id="structure">
+    <div class="sec-head"><span class="sec-num">07 / 代码结构</span><h2>模块地图（graphify 提炼）</h2></div>
+    <p class="struct-sub sec-sub">用 graphify 对 <code>src/hermes_workflow/</code> 建图（148 个 Python 文件）后，按职责聚类出的模块分组。每一组对应工作流中的一个明确角色。</p>
+
+    <div class="struct">
+      <div class="mod-group">
+        <div class="mg-tag">入口层</div>
+        <div class="mg-name">CLI & 产品入口</div>
+        <div class="mg-files"><span>product_cli.py</span><span>cli.py</span></div>
+      </div>
+      <div class="mod-group">
+        <div class="mg-tag">需求合同</div>
+        <div class="mg-name">Intake & Validate</div>
+        <div class="mg-files"><span>requirement_intake.py</span><span>requirement_semantics.py</span><span>validate.py</span><span>schemas.py</span></div>
+      </div>
+      <div class="mod-group">
+        <div class="mg-tag">体检就绪</div>
+        <div class="mg-name">Doctor & License</div>
+        <div class="mg-files"><span>product_doctor.py</span><span>doctor_readiness.py</span><span>health.py</span><span>project_readiness.py</span><span>license_probe.py</span><span>toolchain_env.py</span></div>
+      </div>
+      <div class="mod-group">
+        <div class="mg-tag">仿真适配器</div>
+        <div class="mg-name">Spectre/OCEAN Adapter</div>
+        <div class="mg-files"><span>execution_adapters/spectre_ocean.py</span><span>execution_adapters/remote_spectre_ocean.py</span><span>netlists.py</span><span>metric_requests.py</span><span>metric_results.py</span></div>
+      </div>
+      <div class="mod-group">
+        <div class="mg-tag">优化器后端</div>
+        <div class="mg-name">Backends</div>
+        <div class="mg-files"><span>openbox_backend.py</span><span>native_turbo.py</span><span>mock_optimizer.py</span><span>optimizer_strategy.py</span><span>optimizer_loop.py</span><span>optimizer_suggestion.py</span><span>optimizer_resources.py</span></div>
+      </div>
+      <div class="mod-group">
+        <div class="mg-tag">优化编排</div>
+        <div class="mg-name">Flow & Completion</div>
+        <div class="mg-files"><span>optimizer_flow.py</span><span>optimizer_continuation_flow.py</span><span>optimizer_completion.py</span><span>optimizer_finalize.py</span><span>optimizer_status.py</span><span>optimizer_acceptance.py</span><span>optimizer_task_package.py</span></div>
+      </div>
+      <div class="mod-group">
+        <div class="mg-tag">决策与报告</div>
+        <div class="mg-name">Decision & Insights</div>
+        <div class="mg-files"><span>optimizer_decision.py</span><span>optimizer_supervisor_decision.py</span><span>optimizer_insights.py</span><span>optimizer_html_report.py</span><span>optimizer_tradeoffs.py</span><span>optimizer_space_advisory.py</span><span>optimizer_final_summary.py</span></div>
+      </div>
+      <div class="mod-group">
+        <div class="mg-tag">fix-run</div>
+        <div class="mg-name">Fixed-Point Workflow</div>
+        <div class="mg-files"><span>fix_run_flow.py</span><span>fix_run_models.py</span></div>
+      </div>
+      <div class="mod-group">
+        <div class="mg-tag">真实运行</div>
+        <div class="mg-name">Real Run & Recovery</div>
+        <div class="mg-files"><span>real_run.py</span><span>real_run_recovery.py</span><span>real_result_record.py</span><span>result_handoff.py</span><span>approvals.py</span><span>run_retention.py</span></div>
+      </div>
+      <div class="mod-group">
+        <div class="mg-tag">历史暖启动</div>
+        <div class="mg-name">History Warm Start</div>
+        <div class="mg-files"><span>history_warm_start.py</span></div>
+      </div>
+      <div class="mod-group">
+        <div class="mg-tag">多角聚合</div>
+        <div class="mg-name">Multi-Testbench</div>
+        <div class="mg-files"><span>multi_testbench_aggregation.py</span></div>
+      </div>
+      <div class="mod-group">
+        <div class="mg-tag">打包</div>
+        <div class="mg-name">Execution Package</div>
+        <div class="mg-files"><span>package.py</span><span>optimizer_artifacts.py</span></div>
+      </div>
+      <div class="mod-group">
+        <div class="mg-tag">远程</div>
+        <div class="mg-name">Remote Execution</div>
+        <div class="mg-files"><span>remote_optimizer_flow.py</span><span>remote_fix_run_flow.py</span><span>remote_prepare.py</span><span>remote_project.py</span><span>remote_doctor.py</span><span>remote_ssh.py</span></div>
+      </div>
+      <div class="mod-group">
+        <div class="mg-tag">报告/诊断</div>
+        <div class="mg-name">Reports & Diagnostics</div>
+        <div class="mg-files"><span>reports.py</span><span>diagnostics.py</span><span>dry_run.py</span><span>optimizer_report_interpretation.py</span></div>
+      </div>
+    </div>
+
+    <div class="provenance">
+      <div class="pv-head">⚙ Graphify 溯源</div>
+      <p class="pv-body">本页面结构与代码落点，由 graphify 对项目建图后提炼。God-node 分析显示系统围绕三个核心抽象运转：</p>
+      <div class="pv-stats">
+        <span><b>ContractBundle</b> · 100 边 · 核心数据合同</span>
+        <span><b>RemoteProjectRef</b> · 149 边 · 远程执行枢纽</span>
+        <span><b>create_approved_real_project()</b> · 107 边 · 项目工厂</span>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    IC Auto Opt Workflow v0.1.9 · 讲解页由 graphify + frontend-design 生成 · <a href="https://github.com/HAIDERZz/IC-opt-workflow">GitHub 仓库</a>
+  </footer>
+
+</main>
+
+<script>
+  // mode tabs
+  const tabs = document.querySelectorAll('.tab');
+  const panels = document.querySelectorAll('.panel-card');
+  tabs.forEach(t => {
+    t.addEventListener('click', () => {
+      tabs.forEach(x => { x.classList.remove('active'); x.setAttribute('aria-selected','false'); });
+      panels.forEach(p => p.classList.remove('active'));
+      t.classList.add('active');
+      t.setAttribute('aria-selected','true');
+      const target = t.dataset.tab === 'opt' ? 'opt' : 'fix';
+      document.getElementById(target).classList.add('active');
+    });
+  });
+</script>
+</body>
+</html>
