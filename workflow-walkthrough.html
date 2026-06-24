@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>IC Auto Opt Workflow · 工作流讲解</title>
+<title>IC Auto Opt Workflow · 工作流概览</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
@@ -328,7 +328,7 @@
 
   <!-- ===================== HERO ===================== -->
   <header class="hero">
-    <p class="eyebrow">IC Auto Opt Workflow · v0.1.9 · 开源讲解</p>
+    <p class="eyebrow">IC Auto Opt Workflow · v0.1.9 · 工作流概览</p>
     <div class="hero-grid">
       <div>
         <h1><span class="thin">需求驱动的</span><br><span class="accent">IC 优化</span>工作流</h1>
@@ -384,7 +384,7 @@
   <!-- ===================== MENTAL MODEL ===================== -->
   <section id="model">
     <div class="sec-head"><span class="sec-num">01 / 心智模型</span><h2>一份合同，驱动整条流水线</h2></div>
-    <p class="sec-sub">整个产品建立在一个核心理念上：<strong style="color:var(--bone)">文件即合同</strong>。用户不点按钮、不填表单，而是把电路意图写进一个 markdown 文件；CLI 把它编译成可执行的仿真合同，再回流成可审计的产物。</p>
+    <p class="sec-sub">整个产品建立在一个核心理念上：<strong style="color:var(--bone)">文件即合同</strong>。设计者把电路意图写进一个 markdown 文件，CLI 将其编译为可执行的仿真合同，再回流成可审计的产物。没有 GUI 按钮，也没有表单。</p>
 
     <div class="pipeline">
       <div class="pipe-node">
@@ -521,14 +521,14 @@
 
   <!-- ===================== OPTIMIZER INNER LOOP ===================== -->
   <section id="loop">
-    <div class="sec-head"><span class="sec-num">03 / 优化器内部循环</span><h2>从随机暖身，到模型驱动</h2></div>
-    <p class="sec-sub">optimize 模式里"优化循环"那一步的放大。优化器不是一开始就聪明——先做初始采样建立参考，攒够 observation 后才切到代理模型驱动的闭环；每一轮仿真结果都回流成下一轮建议的依据。</p>
+    <div class="sec-head"><span class="sec-num">03 / 优化器内部循环</span><h2>从初始采样，到模型驱动</h2></div>
+    <p class="sec-sub">optimize 模式里"优化循环"那一步的展开。代理模型建立前需先做初始采样积累观测；观测数足够后进入模型驱动的闭环，每一轮仿真结果作为下一轮候选建议的依据。</p>
 
     <div class="loop-wrap">
       <!-- 阶段 1: 初始化采样 -->
       <div class="loop-phase phase-init">
         <div class="phase-tag">阶段 1 · 初始化采样 Initial Design</div>
-        <p class="phase-explain">初始 observation 来自<strong style="color:var(--bone)">两个来源汇流</strong>——可选的历史暖启动（把上一轮同电路的经验预载进来），加上 sobol/random 补足采样。两者合并成初始采样队列，跑完仿真后建立第一份 observation 历史，作为后续模型学习的"教材"。</p>
+        <p class="phase-explain">初始 observation 来自<strong style="color:var(--bone)">两个来源汇流</strong>——可选的历史暖启动（导入同电路上一轮的可用历史），加上 sobol/random 补足采样。两者合并成初始采样队列，仿真后建立第一份 observation 历史，作为代理模型拟合的先验。</p>
         <div class="init-sources">
           <div class="init-src warm">
             <div class="is-head"><span class="is-opt">可选</span>History Warm-start<span class="is-backend">仅 OpenBox</span></div>
@@ -564,7 +564,7 @@
       <!-- 阶段 2: 主循环 -->
       <div class="loop-phase phase-main">
         <div class="phase-tag">阶段 2 · 模型驱动主循环</div>
-        <p class="phase-explain">初始 observation 攒够后进入闭环：代理模型拟合已有数据，采集函数据此建议下一批候选；候选跑完仿真，新 observation 回流，模型更新——循环往复，直到预算耗尽或收敛。</p>
+        <p class="phase-explain">初始 observation 积累至足够规模后进入闭环：代理模型拟合已有数据，采集函数据此建议下一批候选；候选完成仿真，新 observation 回流，模型随之更新。该过程重复直至预算耗尽或收敛判定成立。</p>
         <div class="cycle">
           <div class="cyc-node"><div class="cn-num">①</div><div class="cn-name">拟合代理模型</div><div class="cn-file">GP / PRF surrogate</div></div>
           <div class="cyc-node"><div class="cn-num">②</div><div class="cn-name">采集函数建议候选</div><div class="cn-file">EIC acquisition</div></div>
@@ -652,7 +652,7 @@
   <!-- ===================== LOCAL vs REMOTE ===================== -->
   <section id="site">
     <div class="sec-head"><span class="sec-num">06 / 执行位置</span><h2>本地同机，还是 SSH 远程</h2></div>
-    <p class="sec-sub">两种位置的选择，取决于你方不方便在 EDA 服务器上直接装 Python 环境。</p>
+    <p class="sec-sub">两种位置的选择，取决于能否在 EDA 服务器上直接部署 Python 环境。</p>
 
     <div class="lr-grid">
       <div class="lr-card local">
@@ -768,7 +768,7 @@
   </section>
 
   <footer>
-    IC Auto Opt Workflow v0.1.9 · 讲解页由 graphify + frontend-design 生成 · <a href="https://github.com/HAIDERZz/IC-opt-workflow">GitHub 仓库</a>
+    IC Auto Opt Workflow v0.1.9 · 概览页由 graphify + frontend-design 生成 · <a href="https://github.com/HAIDERZz/IC-opt-workflow">GitHub 仓库</a>
   </footer>
 
 </main>
